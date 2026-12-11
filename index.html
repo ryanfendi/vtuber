@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111323">
+<title>PNG VTuber Studio PRO</title>
+<style>
+:root{--bg:#0d1020;--panel:#171b30;--panel2:#202641;--line:#303957;--txt:#f5f6ff;--muted:#aab2ce;--pink:#ff76bd;--cyan:#6fe4e8;--purple:#9b8cff;--green:#7be0b0;--shadow:0 14px 40px #0005}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 10% 0%,#242447 0,#0d1020 48%);color:var(--txt);font:14px/1.45 Inter,system-ui,-apple-system,Segoe UI,sans-serif}
+button,input,select{font:inherit}button{cursor:pointer}
+.top{position:sticky;top:0;z-index:20;background:#111528ed;backdrop-filter:blur(18px);border-bottom:1px solid var(--line);padding:13px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:11px}.logo{width:40px;height:40px;border-radius:13px;background:linear-gradient(135deg,var(--pink),var(--purple));display:grid;place-items:center;font-size:21px;box-shadow:0 6px 20px #ff76bd44}
+.brand h1{font-size:16px;margin:0;letter-spacing:.2px}.brand small{display:block;color:var(--muted);font-size:11px}
+.top-actions{display:flex;gap:7px;align-items:center}.pill{border:1px solid #42625e;color:#9df2ca;background:#18342f;padding:6px 9px;border-radius:99px;font-size:11px}
+.btn{border:0;border-radius:11px;padding:10px 13px;background:linear-gradient(135deg,var(--pink),#ffa1d2);color:#26152b;font-weight:800;box-shadow:0 5px 15px #ff76bd20}.btn.secondary{background:#272d49;color:var(--txt);border:1px solid var(--line);box-shadow:none}.btn.ghost{background:transparent;color:var(--muted);border:1px solid var(--line);box-shadow:none}.btn:disabled{opacity:.4;cursor:not-allowed}
+.layout{max-width:1450px;margin:auto;padding:16px;display:grid;grid-template-columns:minmax(300px,390px) minmax(0,1fr);gap:16px;align-items:start}
+.sidebar{display:grid;gap:12px}.panel{background:linear-gradient(160deg,#1b2038,#15192c);border:1px solid var(--line);border-radius:17px;padding:15px;box-shadow:var(--shadow)}
+.panel-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}.panel h2{font-size:14px;margin:0;font-weight:800}.eyebrow{color:var(--cyan);font-size:10px;text-transform:uppercase;letter-spacing:1.4px;font-weight:800}
+.tabs{display:flex;gap:6px;overflow:auto;padding-bottom:3px}.tab{white-space:nowrap;border:1px solid var(--line);background:#171c31;color:var(--muted);border-radius:10px;padding:9px 11px;font-size:12px}.tab.active{background:#3a2c50;color:#ffd4eb;border-color:#a65b93}
+label{display:block;color:var(--muted);font-size:11px;font-weight:700;margin:11px 0 6px}
+input[type=text],select{width:100%;background:#0e1325;color:var(--txt);border:1px solid #343d5d;border-radius:9px;padding:10px;outline:none}
+input[type=color]{width:100%;height:39px;background:#0e1325;border:1px solid #343d5d;border-radius:9px;padding:3px}
+input[type=range]{width:100%;accent-color:var(--pink)}
+input[type=file]{width:100%;font-size:11px;color:var(--muted);background:#101529;padding:8px;border:1px dashed #465071;border-radius:9px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.small{font-size:11px;color:var(--muted);line-height:1.5}.divider{height:1px;background:var(--line);margin:13px 0}
+.stage-wrap{position:sticky;top:80px;min-width:0}.stagebar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.stagebar h2{font-size:15px;margin:0}.stage{position:relative;overflow:hidden;border:1px solid #42496a;border-radius:18px;background:#101426;box-shadow:var(--shadow);min-height:430px;display:grid;place-items:center}
+canvas{width:100%;height:auto;display:block;max-height:calc(100vh - 185px);object-fit:contain}
+.stage-tag{position:absolute;top:12px;left:12px;display:flex;gap:6px;align-items:center;background:#101426cc;border:1px solid #ffffff22;padding:6px 9px;border-radius:99px;font-size:10px;color:#dfe6ff;backdrop-filter:blur(8px)}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 9px var(--green)}
+.stage-controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.stage-controls .btn{flex:1}
+.bg-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.bg-card{border:2px solid transparent;border-radius:11px;overflow:hidden;background:#0d1224;padding:0;color:white;text-align:left}
+.bg-card.selected{border-color:var(--pink);box-shadow:0 0 0 2px #ff76bd33}
+.bg-thumb{height:62px;display:block}.bg-card span:last-child{display:block;padding:6px 7px;font-size:10px;font-weight:700}
+.swatch{height:55px;border-radius:8px;border:1px solid #ffffff22}
+.actions{display:flex;gap:8px;flex-wrap:wrap}.actions>*{flex:1}
+.hidden{display:none!important}.status{padding:10px;border:1px solid var(--line);background:#11172a;border-radius:10px;color:var(--muted);font-size:11px}
+.meter{height:8px;background:#0a0e1c;border-radius:99px;overflow:hidden;margin:9px 0}.meter i{height:100%;width:0;display:block;background:linear-gradient(90deg,var(--cyan),var(--pink));transition:width .08s}
+.notice{background:#182a35;border:1px solid #2f5960;color:#bfeef0;padding:10px;border-radius:10px;font-size:11px;line-height:1.5}
+.badge{font-size:10px;border:1px solid var(--line);border-radius:99px;padding:4px 7px;color:var(--muted)}
+footer{text-align:center;color:#737e9e;font-size:10px;padding:12px 20px 28px}
+@media(max-width:850px){.layout{grid-template-columns:1fr;padding:10px}.stage-wrap{position:static;grid-row:1}.stage{min-height:250px}.sidebar{grid-row:2}.top{padding:10px 12px}.top-actions .pill{display:none}canvas{max-height:none}}
+</style>
+</head>
+<body>
+<header class="top">
+ <div class="brand"><div class="logo">✦</div><div><h1>PNG VTuber Studio <span style="color:var(--pink)">PRO</span></h1><small>Avatar creator • Live voice reactive • Scene studio</small></div></div>
+ <div class="top-actions"><span class="pill">● GRATIS • OFFLINE</span><button class="btn secondary" id="resetAll">Reset</button></div>
+</header>
+<div class="layout">
+ <aside class="sidebar">
+  <div class="panel">
+   <div class="panel-head"><div><div class="eyebrow">Workspace</div><h2>Studio Control</h2></div><span class="badge">v2.0</span></div>
+   <div class="tabs">
+    <button class="tab active" data-tab="character">Karakter</button>
+    <button class="tab" data-tab="background">Background</button>
+    <button class="tab" data-tab="live">Live & Audio</button>
+    <button class="tab" data-tab="export">Export</button>
+   </div>
+  </div>
+  <section class="panel tabpage" id="page-character">
+   <div class="panel-head"><h2>01 / Character Creator</h2><span class="badge">Avatar</span></div>
+   <label>Nama karakter</label><input id="charName" type="text" value="Mika" maxlength="28">
+   <div class="grid2">
+    <div><label>Model karakter</label><select id="model"><option value="anime">Anime Chibi</option><option value="cat">Neko / Cat Girl</option><option value="fox">Fox Spirit</option><option value="robot">Cyber Robot</option><option value="blob">Cute Mascot</option></select></div>
+    <div><label>Gaya mata</label><select id="eyeStyle"><option value="sparkle">Sparkle</option><option value="round">Bulat</option><option value="sleepy">Sleepy</option></select></div>
+   </div>
+   <div class="grid2">
+    <div><label>Warna rambut / kepala</label><input type="color" id="hair" value="#9168d8"></div>
+    <div><label>Warna mata</label><input type="color" id="eye" value="#49347c"></div>
+    <div><label>Warna pakaian</label><input type="color" id="clothes" value="#fa78b9"></div>
+    <div><label>Warna aksesori</label><input type="color" id="accent" value="#75e5ed"></div>
+   </div>
+   <div class="grid2">
+    <div><label>Aksesori</label><select id="accessory"><option value="none">Tanpa aksesori</option><option value="bow">Pita rambut</option><option value="headphones">Headphone</option><option value="crown">Mahkota</option><option value="halo">Halo</option></select></div>
+    <div><label>Ekspresi default</label><select id="expression"><option value="happy">Ceria</option><option value="calm">Tenang</option><option value="shy">Malu</option></select></div>
+   </div>
+   <div class="actions" style="margin-top:13px"><button class="btn" id="applyCharacter">Terapkan Karakter</button><button class="btn secondary" id="randomCharacter">Acak Gaya</button></div>
+   <div class="divider"></div>
+   <div class="panel-head"><h2>Upload PNG milikmu</h2><span class="badge">Custom asset</span></div>
+   <p class="small">Masukkan dua pose dengan posisi dan ukuran karakter yang sama. File transparan PNG paling disarankan.</p>
+   <label>PNG mulut tertutup (idle)</label><input type="file" id="closedUpload" accept="image/png,image/webp,image/jpeg">
+   <label>PNG mulut terbuka (talking)</label><input type="file" id="openUpload" accept="image/png,image/webp,image/jpeg">
+   <div class="actions" style="margin-top:9px"><button class="btn secondary" id="useBuilt">Gunakan karakter buatan</button><button class="btn ghost" id="clearCustom">Hapus upload</button></div>
+   <p class="small" id="assetInfo">Menggunakan karakter dari Character Creator.</p>
+  </section>
+  <section class="panel tabpage hidden" id="page-background">
+   <div class="panel-head"><h2>02 / Background Library</h2><span class="badge">12 tema</span></div>
+   <p class="small">Pilih suasana live. Background diterapkan langsung pada preview dan hasil export.</p>
+   <div class="bg-grid" id="backgroundGrid"></div>
+   <div class="divider"></div>
+   <h2>Custom background</h2>
+   <label>Upload gambar background</label><input type="file" id="bgUpload" accept="image/*">
+   <div class="grid2">
+    <div><label>Warna utama</label><input type="color" id="bgColor1" value="#30245c"></div>
+    <div><label>Warna kedua</label><input type="color" id="bgColor2" value="#ef82bc"></div>
+   </div>
+   <label>Intensitas efek dekorasi</label><input type="range" id="decor" min="0" max="100" value="70">
+   <div class="actions"><button class="btn secondary" id="customGradient">Terapkan gradasi</button><button class="btn ghost" id="clearBg">Reset background</button></div>
+  </section>
+  <section class="panel tabpage hidden" id="page-live">
+   <div class="panel-head"><h2>03 / Live & Audio</h2><span class="badge">Mic reactive</span></div>
+   <p class="small">Avatar berganti dari pose idle ke talking saat suara melewati ambang sensitivitas.</p>
+   <div class="status">Mikrofon: <b id="micStatus" style="color:#ffcae4">Belum aktif</b><div class="meter"><i id="meterFill"></i></div>Level suara: <b id="levelText">0%</b></div>
+   <label>Sensitivitas mikrofon</label><input type="range" id="sensitivity" min="4" max="55" value="16">
+   <div class="grid2"><div><label>Respons gerakan</label><select id="response"><option value="fast">Cepat</option><option value="normal" selected>Normal</option><option value="soft">Lembut</option></select></div><div><label>Mode avatar</label><select id="mouthMode"><option value="voice">Ikuti suara</option><option value="idle">Selalu diam</option><option value="talk">Selalu bicara</option></select></div></div>
+   <div class="actions" style="margin-top:12px"><button class="btn" id="startMic">Aktifkan Mic</button><button class="btn secondary" id="stopMic" disabled>Matikan Mic</button></div>
+   <div class="actions" style="margin-top:8px"><button class="btn secondary" id="testTalk">Tes ekspresi bicara</button><button class="btn ghost" id="fullscreen">Layar penuh</button></div>
+   <div class="divider"></div>
+   <h2>Layout avatar</h2>
+   <label>Skala karakter</label><input type="range" id="avatarScale" min="35" max="100" value="78">
+   <label>Posisi horizontal</label><input type="range" id="avatarX" min="10" max="90" value="50">
+   <label>Posisi vertikal</label><input type="range" id="avatarY" min="15" max="95" value="88">
+   <div class="notice">Untuk live TikTok/YouTube, tampilkan halaman studio melalui screen share atau aplikasi streaming Android yang mendukung tangkapan layar. Aplikasi ini tidak mengirim stream langsung ke platform.</div>
+  </section>
+  <section class="panel tabpage hidden" id="page-export">
+   <div class="panel-head"><h2>04 / Export & Scene</h2><span class="badge">PNG</span></div>
+   <label>Rasio kanvas</label><select id="ratio"><option value="portrait">Portrait 9:16 — TikTok / Shorts</option><option value="landscape">Landscape 16:9 — YouTube</option><option value="square">Square 1:1</option></select>
+   <label>Resolusi export</label><select id="resolution"><option value="720">HD 720</option><option value="1080" selected>Full HD 1080</option><option value="1440">QHD 1440</option></select>
+   <label>Format</label><select id="format"><option value="png">PNG — background + avatar</option><option value="avatar">PNG avatar saja (transparan)</option></select>
+   <div class="actions" style="margin-top:13px"><button class="btn" id="exportScene">Unduh Scene PNG</button><button class="btn secondary" id="exportAvatar">Unduh Avatar PNG</button></div>
+   <div class="divider"></div>
+   <h2>Simpan proyek</h2><p class="small">Simpan konfigurasi warna, karakter, background preset, dan posisi avatar sebagai file JSON untuk digunakan lagi.</p>
+   <div class="actions"><button class="btn secondary" id="saveProject">Simpan proyek</button><button class="btn ghost" id="loadProjectBtn">Buka proyek</button><input class="hidden" type="file" id="loadProject" accept="application/json"></div>
+   <div class="notice" style="margin-top:13px">File export PNG adalah gambar statis. Untuk overlay transparan saat live, gunakan PNG avatar saja sebagai sumber gambar pada aplikasi streaming yang mendukungnya.</div>
+  </section>
+ </aside>
+ <section class="stage-wrap">
+  <div class="stagebar"><div><div class="eyebrow">Live Canvas</div><h2>Preview Studio</h2></div><span class="badge" id="sceneLabel">Neon Dream</span></div>
+  <div class="stage" id="stage"><div class="stage-tag"><i class="dot"></i><span id="previewStatus">PREVIEW READY</span></div><canvas id="preview" width="900" height="900"></canvas></div>
+  <div class="stage-controls"><button class="btn secondary" id="refreshPreview">Refresh Preview</button><button class="btn secondary" id="downloadCurrent">Export cepat PNG</button><button class="btn ghost" id="fullscreenStage">⛶ Fullscreen</button></div>
+  <p class="small" style="margin:10px 3px">Preview menampilkan komposisi akhir. Untuk hasil terbaik, gunakan dua PNG ekspresi dengan ukuran kanvas yang sama dan latar transparan.</p>
+ </section>
+</div>
+<footer>PNG VTuber Studio PRO • Gratis digunakan • Pemrosesan lokal di browser • Tidak ada akun / watermark</footer>
+<script>
+const $=id=>document.getElementById(id);
+const presets=[
+ {id:'neon',name:'Neon Dream',a:'#171747',b:'#b13b9c',type:'neon'},
+ {id:'sakura',name:'Sakura Night',a:'#261b3f',b:'#ed8eb9',type:'petal'},
+ {id:'galaxy',name:'Galaxy',a:'#090e2c',b:'#6137a8',type:'stars'},
+ {id:'cyber',name:'Cyber City',a:'#071e2b',b:'#087e91',type:'grid'},
+ {id:'sunset',name:'Sunset',a:'#ff8c73',b:'#593b82',type:'sun'},
+ {id:'aurora',name:'Aurora',a:'#063c48',b:'#644a9d',type:'aurora'},
+ {id:'forest',name:'Magic Forest',a:'#0d332d',b:'#487d69',type:'forest'},
+ {id:'candy',name:'Candy Pop',a:'#f7a6cb',b:'#9c86ef',type:'bubble'},
+ {id:'ocean',name:'Deep Ocean',a:'#062e50',b:'#22a6b7',type:'wave'},
+ {id:'royal',name:'Royal Room',a:'#241b42',b:'#ad8b5d',type:'royal'},
+ {id:'cloud',name:'Dream Cloud',a:'#80b9e8',b:'#e9b9dd',type:'cloud'},
+ {id:'minimal',name:'Minimal Dark',a:'#171b2b',b:'#303c56',type:'minimal'}
+];
+let bg=presets[0],customBg=null,customBgImage=null,customIdle=null,customTalk=null,customIdleURL=null,customTalkURL=null;
+let audio=null,analyser=null,stream=null,raf=0,isTalking=false,previewCtx=$('preview').getContext('2d');
+function hex(id){return $(id).value}
+function drawAvatar(ctx,w,h,talking=false,transparent=false){
+ const model=$('model').value, hair=hex('hair'),eye=hex('eye'),clothes=hex('clothes'),accent=hex('accent');
+ const scale=Number($('avatarScale').value||78)/100, cx=w*(Number($('avatarX').value||50)/100), bottom=h*(Number($('avatarY').value||88)/100);
+ const size=Math.min(w,h)*.43*scale, head=size*.72, body=size*.83, top=bottom-body-head*.72;
+ ctx.save();ctx.translate(cx,top);ctx.scale(size/400,size/400);
+ // shadow and body
+ ctx.fillStyle='#0005';ctx.beginPath();ctx.ellipse(200,690,115,17,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle=clothes;roundRect(ctx,105,435,190,235,75);ctx.fill();
+ ctx.fillStyle='#f4c9b8';roundRect(ctx,166,385,68,90,20);ctx.fill();
+ // arms
+ ctx.strokeStyle=clothes;ctx.lineWidth=35;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(115,485);ctx.lineTo(70,590);ctx.moveTo(285,485);ctx.lineTo(330,590);ctx.stroke();
+ ctx.fillStyle='#f4c9b8';ctx.beginPath();ctx.arc(70,590,19,0,Math.PI*2);ctx.arc(330,590,19,0,Math.PI*2);ctx.fill();
+ // ears and face
+ ctx.fillStyle='#f4c9b8';ctx.beginPath();ctx.ellipse(75,275,31,54,0,0,Math.PI*2);ctx.ellipse(325,275,31,54,0,0,Math.PI*2);ctx.fill();
+ ctx.beginPath();ctx.ellipse(200,270,132,158,0,0,Math.PI*2);ctx.fill();
+ // ears for species
+ if(model==='cat'||model==='fox'){ctx.fillStyle=hair;ctx.beginPath();ctx.moveTo(83,180);ctx.lineTo(68,25);ctx.lineTo(174,125);ctx.moveTo(226,125);ctx.lineTo(332,25);ctx.lineTo(317,180);ctx.fill();ctx.fillStyle=model==='fox'?'#f3a66e':'#f3a9c5';ctx.beginPath();ctx.moveTo(99,143);ctx.lineTo(87,66);ctx.lineTo(148,126);ctx.moveTo(252,126);ctx.lineTo(313,66);ctx.lineTo(301,143);ctx.fill();}
+ // hair
+ ctx.fillStyle=hair;ctx.beginPath();ctx.ellipse(200,160,139,88,0,Math.PI,Math.PI*2);ctx.lineTo(334,275);ctx.quadraticCurveTo(295,218,268,270);ctx.quadraticCurveTo(220,215,190,275);ctx.quadraticCurveTo(145,220,68,290);ctx.closePath();ctx.fill();
+ if(model==='robot'){ctx.strokeStyle=accent;ctx.lineWidth=10;roundRect(ctx,62,108,276,320,55);ctx.stroke();}
+ // eyes
+ ctx.fillStyle=eye;
+ if($('eyeStyle').value==='sleepy'){ctx.strokeStyle=eye;ctx.lineWidth=13;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(130,277);ctx.quadraticCurveTo(155,296,180,277);ctx.moveTo(220,277);ctx.quadraticCurveTo(245,296,270,277);ctx.stroke();}
+ else {ctx.beginPath();ctx.ellipse(153,275,18,29,0,0,Math.PI*2);ctx.ellipse(247,275,18,29,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='white';ctx.beginPath();ctx.arc(158,264,7,0,Math.PI*2);ctx.arc(252,264,7,0,Math.PI*2);ctx.fill();if($('eyeStyle').value==='sparkle'){ctx.fillStyle=accent;ctx.beginPath();ctx.arc(148,286,5,0,Math.PI*2);ctx.arc(242,286,5,0,Math.PI*2);ctx.fill();}}
+ // blush
+ ctx.fillStyle='#f58eaa66';ctx.beginPath();ctx.ellipse(103,326,23,10,0,0,Math.PI*2);ctx.ellipse(297,326,23,10,0,0,Math.PI*2);ctx.fill();
+ // mouth
+ ctx.fillStyle='#884b62';if(talking){ctx.beginPath();ctx.ellipse(200,350,15,19,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#f7a3b5';ctx.beginPath();ctx.ellipse(200,359,9,6,0,0,Math.PI*2);ctx.fill();}
+ else {ctx.strokeStyle='#884b62';ctx.lineWidth=6;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(187,350);ctx.quadraticCurveTo(200,360,213,350);ctx.stroke();}
+ // accessories
+ const acc=$('accessory').value;ctx.fillStyle=accent;ctx.strokeStyle=accent;ctx.lineWidth=12;
+ if(acc==='bow'){ctx.beginPath();ctx.moveTo(255,105);ctx.quadraticCurveTo(290,60,315,100);ctx.quadraticCurveTo(300,135,255,105);ctx.moveTo(255,105);ctx.quadraticCurveTo(220,65,200,100);ctx.quadraticCurveTo(220,135,255,105);ctx.fill();}
+ if(acc==='headphones'){ctx.beginPath();ctx.arc(200,225,150,Math.PI,Math.PI*2);ctx.stroke();roundRect(ctx,43,210,35,90,12);ctx.fill();roundRect(ctx,322,210,35,90,12);ctx.fill();}
+ if(acc==='crown'){ctx.beginPath();ctx.moveTo(125,110);ctx.lineTo(140,55);ctx.lineTo(185,95);ctx.lineTo(205,35);ctx.lineTo(230,95);ctx.lineTo(275,55);ctx.lineTo(280,115);ctx.closePath();ctx.fill();}
+ if(acc==='halo'){ctx.beginPath();ctx.ellipse(200,20,70,16,0,0,Math.PI*2);ctx.stroke();}
+ // collar and nameplate
+ ctx.fillStyle=accent;ctx.beginPath();ctx.moveTo(160,450);ctx.lineTo(200,490);ctx.lineTo(240,450);ctx.lineTo(200,465);ctx.closePath();ctx.fill();
+ ctx.font='bold 23px system-ui';ctx.textAlign='center';ctx.fillStyle='#fff';ctx.shadowColor='#000';ctx.shadowBlur=5;ctx.fillText($('charName').value||'VTuber',200,720);
+ ctx.restore();
+}
+function roundRect(ctx,x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r)}
+function drawBackground(ctx,w,h,p=bg){
+ if(customBgImage){ctx.drawImage(customBgImage,0,0,w,h);return}
+ const a=customBg?p.a:hex('bgColor1'),b=customBg?p.b:hex('bgColor2');
+ let g=ctx.createLinearGradient(0,0,w,h);g.addColorStop(0,a);g.addColorStop(1,b);ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
+ const type=p.type||'aurora',amount=Number($('decor').value||70)/100;
+ ctx.save();
+ if(type==='stars'||type==='neon'||type==='minimal'||type==='royal'){for(let i=0;i<90*amount;i++){let x=(Math.sin(i*91.7)*.5+.5)*w,y=(Math.sin(i*37.1+2)*.5+.5)*h;ctx.fillStyle=`rgba(255,255,255,${.18+((i%4)*.08)})`;ctx.beginPath();ctx.arc(x,y,(i%3)+.6,0,Math.PI*2);ctx.fill();}}
+ if(type==='grid'||type==='neon'){ctx.strokeStyle='#70f6ff33';ctx.lineWidth=1;for(let x=0;x<w;x+=w/14){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke()}for(let y=0;y<h;y+=h/14){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke()}}
+ if(type==='sun'){let r=w*.22;let gr=ctx.createRadialGradient(w*.5,h*.34,5,w*.5,h*.34,r);gr.addColorStop(0,'#fff5c8');gr.addColorStop(1,'#ffb26b00');ctx.fillStyle=gr;ctx.beginPath();ctx.arc(w*.5,h*.34,r,0,Math.PI*2);ctx.fill();}
+ if(type==='aurora'){for(let i=0;i<5;i++){ctx.strokeStyle=`rgba(${i%2?120:100},${i%2?255:220},255,${.10*amount})`;ctx.lineWidth=w*.045;ctx.beginPath();ctx.moveTo(-w*.1,h*(.18+i*.08));ctx.bezierCurveTo(w*.25,h*(.05+i*.08),w*.55,h*(.5+i*.04),w*1.1,h*(.15+i*.08));ctx.stroke()}}
+ if(type==='petal'||type==='bubble'||type==='cloud'||type==='forest'||type==='wave'){for(let i=0;i<32*amount;i++){let x=(Math.sin(i*12.4)*.5+.5)*w,y=(Math.cos(i*4.8)*.5+.5)*h;ctx.fillStyle=type==='petal'?'#ffd7eb66':type==='forest'?'#b9ffd044':'#ffffff30';ctx.beginPath();if(type==='petal'){ctx.ellipse(x,y,5,12,i,0,Math.PI*2)}else{ctx.arc(x,y,4+(i%6)*4,0,Math.PI*2)}ctx.fill()}}
+ if(type==='royal'){ctx.strokeStyle='#f5d79b55';ctx.lineWidth=4;ctx.strokeRect(w*.07,h*.07,w*.86,h*.86);ctx.strokeRect(w*.1,h*.1,w*.8,h*.8)}
+ if(type==='wave'){ctx.strokeStyle='#c2f7ff44';ctx.lineWidth=5;for(let j=0;j<5;j++){ctx.beginPath();for(let x=0;x<=w;x+=10){let y=h*(.72+j*.045)+Math.sin(x/w*8+j)*h*.025;x===0?ctx.moveTo(x,y):ctx.lineTo(x,y)}ctx.stroke()}}
+ ctx.restore();
+ // subtle vignette
+ let vg=ctx.createRadialGradient(w/2,h/2,Math.min(w,h)*.2,w/2,h/2,Math.max(w,h)*.75);vg.addColorStop(0,'#0000');vg.addColorStop(1,'#03061566');ctx.fillStyle=vg;ctx.fillRect(0,0,w,h);
+}
+function dims(){let r=$('ratio').value,base=Number($('resolution').value);return r==='portrait'?[Math.round(base*9/16),base]:r==='landscape'?[base,Math.round(base*9/16)]:[base,base]}
+function drawScene(ctx,w,h,withBg=true,talk=isTalking){if(withBg)drawBackground(ctx,w,h);if(customIdle){let img=talk&&customTalk?customTalk:customIdle;let s=Math.min(w,h)*.88*(Number($('avatarScale').value)/100);let x=w*Number($('avatarX').value)/100,y=h*Number($('avatarY').value)/100;ctx.drawImage(img,x-s/2,y-s,s,s)}else drawAvatar(ctx,w,h,talk)}
+function render(){let c=$('preview'),w=c.width,h=c.height;previewCtx.clearRect(0,0,w,h);drawScene(previewCtx,w,h,true,isTalking);$('sceneLabel').textContent=customBgImage?'Custom Background':bg.name;$('previewStatus').textContent=isTalking?'AVATAR TALKING':'PREVIEW READY'}
+function buildBgCards(){let grid=$('backgroundGrid');grid.innerHTML='';presets.forEach(p=>{let b=document.createElement('button');b.className='bg-card'+(p.id===bg.id?' selected':'');let th=document.createElement('span');th.className='bg-thumb';th.style.background=`linear-gradient(135deg,${p.a},${p.b})`;let tx=document.createElement('span');tx.textContent=p.name;b.append(th,tx);b.onclick=()=>{bg=p;customBgImage=null;customBg=null;document.querySelectorAll('.bg-card').forEach(x=>x.classList.remove('selected'));b.classList.add('selected');render()};grid.append(b)})}
+function setTalking(v){isTalking=v;render()}
+function dataURL(canvas){return canvas.toDataURL('image/png')}
+function download(url,name){let a=document.createElement('a');a.href=url;a.download=name;a.click()}
+function exportScene(){let [w,h]=dims(),c=document.createElement('canvas');c.width=w;c.height=h;let x=c.getContext('2d');let avatarOnly=$('format').value==='avatar';drawScene(x,w,h,!avatarOnly,isTalking);download(dataURL(c),avatarOnly?'vtuber-avatar-transparan.png':'vtuber-scene.png')}
+function exportAvatar(){let [w,h]=dims(),c=document.createElement('canvas');c.width=w;c.height=h;let x=c.getContext('2d');if(customIdle){let img=isTalking&&customTalk?customTalk:customIdle;let s=Math.min(w,h)*.88; x.drawImage(img,(w-s)/2,(h-s)/2,s,s)}else drawAvatar(x,w,h,isTalking);download(dataURL(c),'vtuber-avatar.png')}
+function imageFromFile(file,cb){if(!file)return;let u=URL.createObjectURL(file),im=new Image();im.onload=()=>cb(im,u);im.src=u}
+$('closedUpload').onchange=e=>imageFromFile(e.target.files[0],(im,u)=>{customIdle=im;customIdleURL=u;$('assetInfo').textContent='PNG idle berhasil dimuat.';render()});
+$('openUpload').onchange=e=>imageFromFile(e.target.files[0],(im,u)=>{customTalk=im;customTalkURL=u;$('assetInfo').textContent='PNG talking berhasil dimuat.';render()});
+$('bgUpload').onchange=e=>imageFromFile(e.target.files[0],(im)=>{customBgImage=im;customBg=null;render()});
+$('useBuilt').onclick=()=>{customIdle=customTalk=customIdleURL=customTalkURL=null;$('assetInfo').textContent='Menggunakan karakter dari Character Creator.';render()};
+$('clearCustom').onclick=()=>{customIdle=customTalk=customIdleURL=customTalkURL=null;$('closedUpload').value='';$('openUpload').value='';$('assetInfo').textContent='Upload karakter dihapus.';render()};
+$('customGradient').onclick=()=>{customBg=null;customBgImage=null;bg={name:'Custom Gradient',a:hex('bgColor1'),b:hex('bgColor2'),type:'aurora'};render()};
+$('clearBg').onclick=()=>{customBgImage=null;customBg=null;bg=presets[0];buildBgCards();render()};
+$('applyCharacter').onclick=render;
+$('randomCharacter').onclick=()=>{let colors=['#9168d8','#e76da8','#55b8c5','#e6a64f','#6e9cda','#9cbb75'];$('hair').value=colors[Math.floor(Math.random()*colors.length)];$('eye').value=colors[Math.floor(Math.random()*colors.length)];$('clothes').value=colors[Math.floor(Math.random()*colors.length)];$('accent').value=colors[Math.floor(Math.random()*colors.length)];$('model').selectedIndex=Math.floor(Math.random()*$('model').options.length);$('accessory').selectedIndex=Math.floor(Math.random()*$('accessory').options.length);render()};
+['charName','model','eyeStyle','hair','eye','clothes','accent','accessory','expression','avatarScale','avatarX','avatarY','decor','ratio','resolution','format'].forEach(id=>$(id).addEventListener('input',render));
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.tabpage').forEach(x=>x.classList.toggle('hidden',x.id!=='page-'+b.dataset.tab))});
+async function startMic(){try{if(!navigator.mediaDevices?.getUserMedia)throw new Error('Browser tidak mendukung mikrofon');stream=await navigator.mediaDevices.getUserMedia({audio:true});audio=new(window.AudioContext||window.webkitAudioContext)();let src=audio.createMediaStreamSource(stream);analyser=audio.createAnalyser();analyser.fftSize=512;src.connect(analyser);let arr=new Uint8Array(analyser.frequencyBinCount);$('micStatus').textContent='AKTIF';$('startMic').disabled=true;$('stopMic').disabled=false;function loop(){if(!analyser)return;analyser.getByteTimeDomainData(arr);let sum=0;for(let v of arr){let n=(v-128)/128;sum+=n*n}let rms=Math.sqrt(sum/arr.length),level=Math.min(100,Math.round(rms*450));$('meterFill').style.width=level+'%';$('levelText').textContent=level+'%';let factor=$('response').value==='fast'?.0007:$('response').value==='soft'?.0018:.0012;let threshold=Number($('sensitivity').value)*factor;let mode=$('mouthMode').value;setTalking(mode==='talk'||(mode==='voice'&&rms>threshold));raf=requestAnimationFrame(loop)}loop()}catch(e){$('micStatus').textContent='TIDAK AKTIF';alert('Tidak dapat mengakses mikrofon. Pastikan izin diberikan. Beberapa browser membatasi mikrofon saat HTML dibuka langsung dari file lokal. Coba gunakan Chrome melalui localhost/hosting HTTPS.');}}
+function stopMic(){if(raf)cancelAnimationFrame(raf);if(stream)stream.getTracks().forEach(t=>t.stop());if(audio)audio.close();stream=analyser=audio=null;$('micStatus').textContent='MATI';$('startMic').disabled=false;$('stopMic').disabled=true;$('meterFill').style.width='0';$('levelText').textContent='0%';setTalking(false)}
+$('startMic').onclick=startMic;$('stopMic').onclick=stopMic;
+$('testTalk').onclick=()=>{setTalking(true);setTimeout(()=>{if($('mouthMode').value!=='talk')setTalking(false)},1100)};
+function full(){let el=$('stage');if(!document.fullscreenElement)el.requestFullscreen?.();else document.exitFullscreen?.()}
+$('fullscreen').onclick=full;$('fullscreenStage').onclick=full;
+$('refreshPreview').onclick=render;$('downloadCurrent').onclick=exportScene;$('exportScene').onclick=exportScene;$('exportAvatar').onclick=exportAvatar;
+function project(){return {name:$('charName').value,model:$('model').value,eyeStyle:$('eyeStyle').value,hair:hex('hair'),eye:hex('eye'),clothes:hex('clothes'),accent:hex('accent'),accessory:$('accessory').value,expression:$('expression').value,bg:bg.id,scale:$('avatarScale').value,x:$('avatarX').value,y:$('avatarY').value,ratio:$('ratio').value,resolution:$('resolution').value}}
+$('saveProject').onclick=()=>download('data:application/json;charset=utf-8,'+encodeURIComponent(JSON.stringify(project(),null,2)),'vtuber-project.json');
+$('loadProjectBtn').onclick=()=>$('loadProject').click();
+$('loadProject').onchange=e=>{let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let p=JSON.parse(r.result);for(let [k,id] of Object.entries({name:'charName',model:'model',eyeStyle:'eyeStyle',hair:'hair',eye:'eye',clothes:'clothes',accent:'accent',accessory:'accessory',expression:'expression',scale:'avatarScale',x:'avatarX',y:'avatarY',ratio:'ratio',resolution:'resolution'}))if(p[k]!=null)$(id).value=p[k];bg=presets.find(x=>x.id===p.bg)||presets[0];buildBgCards();render()}catch(err){alert('File proyek tidak valid.')}};r.readAsText(f)};
+$('resetAll').onclick=()=>{if(confirm('Reset pengaturan studio?'))location.reload()};
+buildBgCards();render();
+</script>
+</body></html>
