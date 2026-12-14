@@ -84,7 +84,7 @@ const $=id=>document.getElementById(id),canvas=$('render'),ctx=canvas.getContext
 // Navigasi halaman: beranda, toko online, dan studio Live PNGTuber.
 const homePage=$('homePage'),storePage=$('storePage'),liveApp=$('liveApp');
 function showPage(which){homePage.classList.toggle('hiddenPage',which!=='home');storePage.classList.toggle('hiddenPage',which!=='store');liveApp.classList.toggle('hiddenPage',which!=='live');if(which==='live')requestAnimationFrame(()=>{if(typeof fitStage==='function')fitStage()});window.scrollTo(0,0)}
-$('goStore').onclick=()=>{renderStore();showPage('store')};$('goLive').onclick=()=>showPage('live');$('storeHome').onclick=()=>showPage('home');$('liveHome').onclick=()=>showPage('home');
+$('goStore').onclick=()=>{showPage('store');loadPublicCatalog()};$('goLive').onclick=()=>showPage('live');$('storeHome').onclick=()=>showPage('home');$('liveHome').onclick=()=>showPage('home');
 let storeProducts=[];
 let storeWhatsApp='62881025156837';
 async function loadPublicCatalog(){
