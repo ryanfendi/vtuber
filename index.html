@@ -49,7 +49,7 @@
 </section>
 
 <div class="app hiddenPage" id="liveApp">
-<header class="top"><button id="liveHome">← Beranda</button><div class="brand">✦ CREATOR <b>LIVE STUDIO</b></div><span class="livepill">● LOCAL + ONLINE OVERLAY</span><div class="topright"><button id="projectSave">Simpan</button><button id="projectLoad">Buka</button><button id="recordBtn" class="danger">● Rekam</button><button id="exportBtn" class="primary">Ekspor PNG</button></div></header>
+<header class="top"><button id="liveHome">← Beranda</button><div class="brand">✦ CREATOR <b>LIVE STUDIO</b></div><span class="livepill">● LOCAL + ONLINE OVERLAY</span><div class="topright"><button id="projectSave">Simpan</button><button id="projectLoad">Buka</button><button id="backupExport">Backup Offline</button><button id="backupImport">Pulihkan Backup</button><input id="backupFile" type="file" accept="application/json,.json" hidden><button id="recordBtn" class="danger">● Rekam</button><button id="exportBtn" class="primary">Ekspor PNG</button></div></header>
 <main class="workspace">
 <aside class="left">
  <div class="sideBlock"><h2 class="sectionTitle">Scene / Adegan</h2><div id="sceneList" class="sceneList"></div><div class="actions" style="margin-top:8px"><button id="addScene">＋ Scene</button><button id="duplicateScene">Duplikat</button></div></div>
@@ -120,11 +120,69 @@ function renderStore(){
 
 const bgColors={gradient:['#241d40','#744d89'],pink:['#f9c8dc','#a99be9'],dark:['#090912','#24243b'],blue:['#08172c','#365b83'],green:['#102a25','#39745d']};
 const avatarFiles={openClosed:null,openOpen:null,closedClosed:null,closedOpen:null,main:null};
+let assetBlobs={},avatarBlobs={},offlineDbPromise=null,offlineSaveTimer=0,offlineRestoring=false;
 let scenes=[{id:1,name:'Scene 1',bg:'gradient',layers:[]}],sceneId=1,selected=null,assets={},cameraStream=null,cameraVideo=$('cameraVideo'),cameraSource=null,audioStream=null,audioCtx=null,analyser=null,micRAF=0,mediaRecorder=null,recordChunks=[],giftOn=true,blinkEnabled=true,eyesClosed=false,mouthOpen=false,blinkTimer=0,avatarLayerId=null;
 let currentRatio='16:9',mediaPickType='image';
 const ratios={'16:9':{w:1280,h:720,css:'16 / 9'},'9:16':{w:720,h:1280,css:'9 / 16'},'1:1':{w:900,h:900,css:'1 / 1'}};
 const uid=()=>Date.now()+Math.random(),current=()=>scenes.find(s=>s.id===sceneId),layer=()=>current()?.layers.find(l=>l.id===selected);
 function status(t){$('globalStatus').textContent=t}
+
+function openOfflineDB(){
+ if(offlineDbPromise)return offlineDbPromise;
+ offlineDbPromise=new Promise((resolve,reject)=>{
+  if(!window.indexedDB){reject(new Error('IndexedDB tidak didukung'));return}
+  const q=indexedDB.open('PNGTuberOfflineDB',1);
+  q.onupgradeneeded=()=>{const d=q.result;if(!d.objectStoreNames.contains('records'))d.createObjectStore('records',{keyPath:'key'});if(!d.objectStoreNames.contains('files'))d.createObjectStore('files',{keyPath:'key'})};
+  q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error);
+ });return offlineDbPromise;
+}
+const idbReq=q=>new Promise((resolve,reject)=>{q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error)});
+function queueOfflineSave(){if(offlineRestoring)return;clearTimeout(offlineSaveTimer);offlineSaveTimer=setTimeout(()=>saveOffline(false),500)}
+async function saveOffline(show){
+ if(offlineRestoring)return;
+ try{
+  const db=await openOfflineDB(),tx=db.transaction(['records','files'],'readwrite'),r=tx.objectStore('records'),b=tx.objectStore('files');
+  r.put({key:'project',value:serializable()});r.put({key:'avatars',value:Object.keys(avatarBlobs)});r.put({key:'music',value:musicTracks.map(t=>({name:t.name,key:t.key}))});b.clear();
+  Object.entries(assetBlobs).forEach(([k,v])=>{if(v instanceof Blob)b.put({key:'asset:'+k,blob:v})});
+  Object.entries(avatarBlobs).forEach(([k,v])=>{if(v instanceof Blob)b.put({key:'avatar:'+k,blob:v})});
+  musicTracks.forEach(t=>{if(t.blob instanceof Blob)b.put({key:'music:'+t.key,blob:t.blob})});
+  await new Promise((ok,no)=>{tx.oncomplete=ok;tx.onerror=()=>no(tx.error);tx.onabort=()=>no(tx.error)});
+  if(show)status('Semua proyek dan aset tersimpan offline di perangkat ini.');
+ }catch(e){console.error(e);if(show)alert('Gagal menyimpan offline: '+e.message)}
+}
+function imageFromBlob(blob){return new Promise((ok,no)=>{const u=URL.createObjectURL(blob),im=new Image();im.onload=()=>{URL.revokeObjectURL(u);ok(im)};im.onerror=()=>{URL.revokeObjectURL(u);no(Error('Gambar rusak'))};im.src=u})}
+async function restoreOffline(){
+ try{
+  const db=await openOfflineDB(),tx=db.transaction(['records','files'],'readonly'),r=tx.objectStore('records'),b=tx.objectStore('files');
+  const [p,a,m,all]=await Promise.all([idbReq(r.get('project')),idbReq(r.get('avatars')),idbReq(r.get('music')),idbReq(b.getAll())]);
+  if(!p?.value?.scenes?.length)return;
+  offlineRestoring=true;const map=new Map(all.map(x=>[x.key,x.blob]));scenes=p.value.scenes;sceneId=scenes.some(x=>x.id===p.value.sceneId)?p.value.sceneId:scenes[0].id;selected=null;assets={};assetBlobs={};
+  for(const sc of scenes){for(const l of sc.layers||[]){if(l.asset){const blob=map.get('asset:'+l.asset);if(blob){assetBlobs[l.asset]=blob;if(blob.type.startsWith('video/')){const v=document.createElement('video');v.src=URL.createObjectURL(blob);v.loop=true;v.muted=true;v.autoplay=true;v.playsInline=true;await new Promise(done=>{v.onloadeddata=done;v.onerror=done});v.play().catch(()=>{});assets[l.asset]=v}else assets[l.asset]=await imageFromBlob(blob)}}}if(sc.bgImage&&!assets[sc.bgImage]){const blob=map.get('asset:'+sc.bgImage);if(blob){assetBlobs[sc.bgImage]=blob;assets[sc.bgImage]=await imageFromBlob(blob)}}}
+  Object.keys(avatarFiles).forEach(k=>avatarFiles[k]=null);avatarBlobs={};
+  for(const k of a?.value||[]){const blob=map.get('avatar:'+k);if(blob){avatarBlobs[k]=blob;avatarFiles[k]=await imageFromBlob(blob)}}
+  musicTracks=(m?.value||[]).map(t=>{const blob=map.get('music:'+t.key);return blob?{name:t.name,key:t.key,blob,url:URL.createObjectURL(blob)}:null}).filter(Boolean);
+  musicIndex=-1;renderMusicList();musicStatus(musicTracks.length+' lagu dipulihkan.');setRatio(ratios[p.value.ratio]?p.value.ratio:'16:9');renderLists();renderProps();render();status('Data offline dipulihkan otomatis.');
+ }catch(e){console.error(e);status('Gagal memulihkan penyimpanan offline: '+e.message)}
+ finally{offlineRestoring=false}
+}
+function saveBackupFile(data){
+ const u=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download='pngtuber-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1500);
+}
+async function exportOfflineBackup(){
+ try{const db=await openOfflineDB(),tx=db.transaction('files','readonly'),all=await idbReq(tx.objectStore('files').getAll()),rows=[];
+  for(const x of all){const data=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>no(r.error);r.readAsDataURL(x.blob)});rows.push({key:x.key,data})}
+  saveBackupFile({format:'pngtuber-offline-backup',version:1,project:serializable(),avatars:Object.keys(avatarBlobs),music:musicTracks.map(t=>({name:t.name,key:t.key})),files:rows});status('Backup offline berhasil dibuat.');
+ }catch(e){alert('Backup gagal: '+e.message)}
+}
+async function importOfflineBackup(file){
+ try{const d=JSON.parse(await file.text());if(d.format!=='pngtuber-offline-backup'||!d.project?.scenes?.length||!Array.isArray(d.files))throw Error('Format backup tidak valid');
+  const db=await openOfflineDB(),tx=db.transaction(['records','files'],'readwrite'),r=tx.objectStore('records'),b=tx.objectStore('files');b.clear();
+  for(const x of d.files){const blob=await(await fetch(x.data)).blob();b.put({key:x.key,blob})}
+  r.put({key:'project',value:d.project});r.put({key:'avatars',value:d.avatars||[]});r.put({key:'music',value:d.music||[]});
+  await new Promise((ok,no)=>{tx.oncomplete=ok;tx.onerror=()=>no(tx.error);tx.onabort=()=>no(tx.error)});await restoreOffline();status('Backup berhasil dipulihkan.');
+ }catch(e){alert('Pemulihan backup gagal: '+e.message)}
+}
+
 function fitStage(){
  const st=$('stage'),area=$('previewArea'),q=ratios[currentRatio];let aw,ah;
  if(document.fullscreenElement===st){aw=innerWidth;ah=innerHeight}
@@ -170,11 +228,11 @@ function switchScene(id){sceneId=id;selected=null;renderLists();renderProps();$(
 $('addScene').onclick=()=>{const id=uid();scenes.push({id,name:'Scene '+(scenes.length+1),bg:'gradient',layers:[]});switchScene(id)};
 $('duplicateScene').onclick=()=>{const s=JSON.parse(JSON.stringify(current()));s.id=uid();s.name=s.name+' copy';s.layers.forEach(l=>l.id=uid());scenes.push(s);switchScene(s.id)};
 $('addImage').onclick=()=>{mediaPickType='image';$('mediaFile').accept='image/*';$('mediaFile').click()};$('addVideo').onclick=()=>{mediaPickType='video';$('mediaFile').accept='video/*';$('mediaFile').click()};
-$('mediaFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const id=uid(),url=URL.createObjectURL(f);if(f.type.startsWith('video')){const v=document.createElement('video');v.src=url;v.loop=true;v.muted=true;v.autoplay=true;v.playsInline=true;v.onloadeddata=()=>{assets[id]=v;addLayer('video',{asset:id,name:f.name})};v.play().catch(()=>{})}else{const im=new Image();im.onload=()=>{assets[id]=im;const ar=im.naturalWidth/im.naturalHeight;let w=42,h=w/ar;if(h>75){h=75;w=h*ar}addLayer('image',{asset:id,name:f.name,w,h})};im.onerror=()=>alert('Gambar gagal dibuka.');im.src=url}e.target.value=''};
+$('mediaFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const id=uid(),url=URL.createObjectURL(f);if(f.type.startsWith('video')){const v=document.createElement('video');v.src=url;v.loop=true;v.muted=true;v.autoplay=true;v.playsInline=true;v.onloadeddata=()=>{assets[id]=v;assetBlobs[id]=f;addLayer('video',{asset:id,name:f.name});queueOfflineSave()};v.play().catch(()=>{})}else{const im=new Image();im.onload=()=>{assets[id]=im;assetBlobs[id]=f;const ar=im.naturalWidth/im.naturalHeight;let w=42,h=w/ar;if(h>75){h=75;w=h*ar}addLayer('image',{asset:id,name:f.name,w,h});queueOfflineSave()};im.onerror=()=>alert('Gambar gagal dibuka.');im.src=url}e.target.value=''};
 $('addText').onclick=()=>{const t=prompt('Tulisan yang ingin ditampilkan:','Halo semuanya!');if(t)addLayer('text',{text:t,font:48,color:'#fff'})};$('addShape').onclick=()=>addLayer('shape');$('addGift').onclick=()=>addLayer('gift',{provider:'Trakteer',url:'',fx:0,fy:0,fw:100,fh:100});
 $('addWebcam').onclick=async()=>{await startCamera();if(cameraSource)addLayer('camera',{name:'Kamera'})};
 $('layerDelete').onclick=()=>{current().layers=current().layers.filter(l=>l.id!==selected);selected=null;renderLists();renderProps();render()};$('layerUp').onclick=()=>moveLayer(1);$('layerDown').onclick=()=>moveLayer(-1);function moveLayer(d){const a=current().layers,i=a.findIndex(l=>l.id===selected),j=i+d;if(i<0||j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];renderLists();render()}
-$('bgChoice').onchange=()=>{current().bg=$('bgChoice').value;current().bgImage=null;render()};$('bgUpload').onchange=e=>{const f=e.target.files[0];if(!f)return;const id=uid(),im=new Image();im.onload=()=>{assets[id]=im;current().bgImage=id;render()};im.src=URL.createObjectURL(f)};
+$('bgChoice').onchange=()=>{current().bg=$('bgChoice').value;current().bgImage=null;render()};$('bgUpload').onchange=e=>{const f=e.target.files[0];if(!f)return;const id=uid(),im=new Image();im.onload=()=>{assets[id]=im;assetBlobs[id]=f;current().bgImage=id;render();queueOfflineSave()};im.src=URL.createObjectURL(f)};
 // Interaksi preview: event ditangani oleh stage, bukan canvas/iframe.
 // Ini mencegah iframe overlay menelan sentuhan dan menjaga koordinat tetap tepat.
 const stage=$('stage');
@@ -206,7 +264,7 @@ function zoomSelected(factor){const l=layer();if(!l||l.locked||l.type==='gift'){
 $('zoomIn').onclick=()=>zoomSelected(1.1);$('zoomOut').onclick=()=>zoomSelected(1/1.1);$('zoomReset').onclick=()=>{const l=layer();if(!l||l.locked)return;const ratio=(l.w>0&&l.h>0)?l.w/l.h:1;const d=l.type==='avatar'?46:50;l.w=d;l.h=d/ratio;renderProps();render();status('Ukuran layer diatur ulang dengan proporsi tetap.')};
 function sampleAvatarSvg(eyesOpen,mouthOpen){const eyes=eyesOpen?'<ellipse cx="43" cy="53" rx="5" ry="8"/><ellipse cx="77" cy="53" rx="5" ry="8"/>':'<path d="M35 54 Q43 48 51 54 M69 54 Q77 48 85 54" fill="none" stroke="#30243f" stroke-width="5" stroke-linecap="round"/>';const mouth=mouthOpen?'<ellipse cx="60" cy="82" rx="9" ry="12" fill="#8b315d"/>':'<path d="M51 82 Q60 89 69 82" fill="none" stroke="#8b315d" stroke-width="4" stroke-linecap="round"/>';return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 140"><defs><linearGradient id="h" x2="1" y2="1"><stop stop-color="#c69cff"/><stop offset="1" stop-color="#ff83c4"/></linearGradient></defs><path d="M15 65 Q4 8 60 7 Q116 8 105 65 L100 118 20 118Z" fill="url(#h)"/><ellipse cx="60" cy="67" rx="39" ry="48" fill="#ffe0d1"/><path d="M20 52 Q17 5 60 9 Q103 5 100 52 Q78 32 60 36 Q40 31 20 52" fill="url(#h)"/> <g fill="#30243f">${eyes}</g>${mouth}<path d="M42 112 Q60 100 78 112 L92 140 H28Z" fill="#8e72dc"/><circle cx="25" cy="70" r="7" fill="#ffb1bd"/><circle cx="95" cy="70" r="7" fill="#ffb1bd"/></svg>`)}
 $('avatarMainPreview').src=sampleAvatarSvg(true,false);const avatarSamples={avatarOO:[true,false],avatarOM:[true,true],avatarCO:[false,false],avatarCM:[false,true]};Object.entries(avatarSamples).forEach(([id,state])=>{$('preview'+id.slice(-2)).src=sampleAvatarSvg(...state)});
-function loadAvatarFile(inputId,key,previewId,nameId){$(inputId).onchange=e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{avatarFiles[key]=im;$(previewId).src=u;$(nameId).textContent='Dipilih: '+f.name;status('Gambar '+f.name+' berhasil dimuat.');render()};im.onerror=()=>{URL.revokeObjectURL(u);alert('File gambar tidak dapat dibaca.')} ;im.src=u}}
+function loadAvatarFile(inputId,key,previewId,nameId){$(inputId).onchange=e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{avatarFiles[key]=im;avatarBlobs[key]=f;$(previewId).src=u;$(nameId).textContent='Dipilih: '+f.name;status('Gambar '+f.name+' berhasil dimuat.');render();queueOfflineSave()};im.onerror=()=>{URL.revokeObjectURL(u);alert('File gambar tidak dapat dibaca.')} ;im.src=u}}
 loadAvatarFile('avatarOO','openClosed','previewOO','nameOO');loadAvatarFile('avatarOM','openOpen','previewOM','nameOM');loadAvatarFile('avatarCO','closedClosed','previewCO','nameCO');loadAvatarFile('avatarCM','closedOpen','previewCM','nameCM');
 loadAvatarFile('avatarMain','main','avatarMainPreview','avatarMainName');
 $('avatarAdd').onclick=()=>{const main=avatarFiles.main||avatarFiles.openClosed;if(!main){alert('Unggah gambar karakter utama atau gambar ekspresi mata terbuka terlebih dahulu.');return}if(!avatarLayerId||!current().layers.some(l=>l.id===avatarLayerId)){const ar=main.naturalWidth/main.naturalHeight;let w=46,h=w/ar;if(h>82){h=82;w=h*ar}const l={id:uid(),type:'avatar',name:'Karakter VTuber',x:50,y:50,w,h,opacity:100,visible:true,locked:false};current().layers.push(l);avatarLayerId=l.id;selected=l.id}else selected=avatarLayerId;renderLists();renderProps();render();status('Karakter VTuber berhasil ditambahkan.')};
@@ -222,15 +280,17 @@ const musicPlayer=$('musicPlayer');let musicTracks=[],musicIndex=-1,musicMode='s
 function musicStatus(t){$('musicStatus').textContent=t}
 function renderMusicList(){const box=$('musicList');box.innerHTML='';if(!musicTracks.length){box.innerHTML='<div class="empty">Playlist masih kosong.</div>';return}musicTracks.forEach((t,i)=>{const row=document.createElement('div');row.className='musicTrack'+(i===musicIndex?' active':'');const name=document.createElement('span');name.className='trackName';name.textContent=(i+1)+'. '+t.name;const play=document.createElement('button');play.textContent='▶';play.title='Putar lagu ini';play.onclick=()=>playMusic(i,'single');const del=document.createElement('button');del.textContent='✕';del.title='Hapus lagu';del.onclick=()=>{if(i===musicIndex){musicPlayer.pause();musicPlayer.removeAttribute('src');musicIndex=-1}URL.revokeObjectURL(t.url);musicTracks.splice(i,1);if(musicIndex>i)musicIndex--;renderMusicList();musicStatus('Lagu dihapus dari playlist.')};row.append(name,play,del);box.append(row)})}
 function playMusic(i,mode='single'){if(!musicTracks.length){musicStatus('Upload lagu terlebih dahulu.');return}if(i<0||i>=musicTracks.length)return;musicIndex=i;musicMode=mode;musicPlayer.src=musicTracks[i].url;musicPlayer.load();musicPlayer.play().then(()=>{musicStatus('Memutar: '+musicTracks[i].name+(mode==='all'?' • mode semua lagu':' • satu lagu'));renderMusicList()}).catch(()=>musicStatus('Tekan tombol Play pada pemutar audio untuk memulai.'));renderMusicList()}
-$('musicFiles').addEventListener('change',e=>{[...(e.target.files||[])].forEach(f=>{if(!f.type.startsWith('audio/')&&!/\.(mp3|wav|ogg|m4a|aac|flac)$/i.test(f.name))return;musicTracks.push({name:f.name,url:URL.createObjectURL(f)})});renderMusicList();musicStatus(musicTracks.length+' lagu tersedia.');e.target.value='' });
+$('musicFiles').addEventListener('change',e=>{[...(e.target.files||[])].forEach(f=>{if(!f.type.startsWith('audio/')&&!/\.(mp3|wav|ogg|m4a|aac|flac)$/i.test(f.name))return;musicTracks.push({name:f.name,key:uid().toString(),blob:f,url:URL.createObjectURL(f)})});renderMusicList();musicStatus(musicTracks.length+' lagu tersedia.');queueOfflineSave();e.target.value='' });
 $('musicPlayAll').onclick=()=>playMusic(0,'all');$('musicStop').onclick=()=>{musicPlayer.pause();musicMode='single';musicStatus('Pemutaran dihentikan.')};$('musicPrev').onclick=()=>{if(musicTracks.length)playMusic(Math.max(0,musicIndex-1),musicMode)};$('musicNext').onclick=()=>{if(musicTracks.length)playMusic((musicIndex+1)%musicTracks.length,musicMode)};
 musicPlayer.addEventListener('ended',()=>{if(musicMode==='all'&&musicIndex<musicTracks.length-1)playMusic(musicIndex+1,'all');else{musicStatus('Selesai: '+(musicTracks[musicIndex]?.name||'lagu'));renderMusicList()}});
-function serializable(){return{version:4,sceneId,ratio:currentRatio,scenes:scenes.map(s=>({...s,layers:s.layers.map(l=>({...l,asset:null}))}))}}
-$('projectSave').onclick=()=>{try{localStorage.setItem('creator_live_project_v4',JSON.stringify(serializable()));status('Proyek tersimpan. File gambar/video perlu dipilih ulang setelah dibuka.')}catch(e){alert('Penyimpanan gagal atau ruang browser penuh.')}};
-$('projectLoad').onclick=()=>{try{const p=JSON.parse(localStorage.getItem('creator_live_project_v4'));if(!p?.scenes?.length)throw Error();scenes=p.scenes;sceneId=scenes.some(s=>s.id===p.sceneId)?p.sceneId:scenes[0].id;selected=null;setRatio(ratios[p.ratio]?p.ratio:'16:9');renderLists();renderProps();render();status('Proyek dibuka. Media lokal perlu diunggah ulang.')}catch(e){alert('Tidak ada proyek tersimpan atau data rusak.')}};
+function serializable(){return{version:5,sceneId,ratio:currentRatio,scenes:scenes.map(s=>({...s,layers:s.layers.map(l=>({...l}))}))}}
+$('projectSave').onclick=async()=>{await saveOffline(true)};
+$('projectLoad').onclick=()=>restoreOffline();
+$('backupExport').onclick=()=>exportOfflineBackup();$('backupImport').onclick=()=>$('backupFile').click();$('backupFile').onchange=e=>{const file=e.target.files?.[0];if(file)importOfflineBackup(file);e.target.value=''};
+document.addEventListener('click',e=>{if(e.target.closest('#liveApp button'))queueOfflineSave()});document.addEventListener('input',e=>{if(e.target.closest('#liveApp'))queueOfflineSave()});document.addEventListener('change',e=>{if(e.target.closest('#liveApp'))queueOfflineSave()});
 $('recordBtn').onclick=()=>{if(mediaRecorder?.state==='recording'){mediaRecorder.stop();return}try{if(!canvas.captureStream||!window.MediaRecorder)throw Error('Perekaman tidak didukung browser ini.');const stream=canvas.captureStream(30);if(audioStream)audioStream.getAudioTracks().forEach(t=>stream.addTrack(t));const mime=MediaRecorder.isTypeSupported('video/webm;codecs=vp9')?'video/webm;codecs=vp9':'video/webm';mediaRecorder=new MediaRecorder(stream,{mimeType:mime});recordChunks=[];mediaRecorder.ondataavailable=e=>{if(e.data.size)recordChunks.push(e.data)};mediaRecorder.onstop=()=>{const blob=new Blob(recordChunks,{type:'video/webm'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='creator-live-recording.webm';a.click();$('recordBtn').textContent='● Rekam';$('recordStatus').textContent='Rekaman tersimpan (iframe overlay tidak ikut)'};mediaRecorder.start();$('recordBtn').textContent='■ Stop';$('recordStatus').textContent='Sedang merekam canvas'}catch(e){alert('Perekaman gagal: '+e.message)}};
 $('exportBtn').onclick=()=>canvas.toBlob(blob=>{if(!blob)return;const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='creator-live-scene.png';a.click()},'image/png');
-renderLists();renderProps();setRatio('16:9');requestAnimationFrame(fitStage);
+renderLists();renderProps();setRatio('16:9');requestAnimationFrame(fitStage);restoreOffline();
 })();
 </script>
 </body>
