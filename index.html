@@ -83,8 +83,29 @@
 const $=id=>document.getElementById(id),canvas=$('render'),ctx=canvas.getContext('2d');
 // Navigasi halaman: beranda, toko online, dan studio Live PNGTuber.
 const homePage=$('homePage'),storePage=$('storePage'),liveApp=$('liveApp');
-function showPage(which){homePage.classList.toggle('hiddenPage',which!=='home');storePage.classList.toggle('hiddenPage',which!=='store');liveApp.classList.toggle('hiddenPage',which!=='live');if(which==='live')requestAnimationFrame(()=>{if(typeof fitStage==='function')fitStage()});window.scrollTo(0,0)}
-$('goStore').onclick=()=>{showPage('store');loadPublicCatalog()};$('goLive').onclick=()=>showPage('live');$('storeHome').onclick=()=>showPage('home');$('liveHome').onclick=()=>showPage('home');
+function showPage(which){
+  const page=['home','store','live'].includes(which)?which:'home';
+  homePage.classList.toggle('hiddenPage',page!=='home');
+  storePage.classList.toggle('hiddenPage',page!=='store');
+  liveApp.classList.toggle('hiddenPage',page!=='live');
+  document.body.dataset.page=page;
+  if(page==='store')loadPublicCatalog();
+  if(page==='live')requestAnimationFrame(()=>{if(typeof fitStage==='function')fitStage();});
+  window.scrollTo({top:0,behavior:'instant'});
+}
+function pageFromHash(){const h=location.hash.replace(/^#\/?/,'').toLowerCase();showPage(h==='store'?'store':(h==='live'?'live':'home'))}
+document.addEventListener('click',function(e){
+  const b=e.target.closest('#goStore,#goLive,#storeHome,#liveHome');
+  if(!b)return;
+  e.preventDefault();e.stopPropagation();
+  const page=b.id==='goStore'?'store':b.id==='goLive'?'live':'home';
+  showPage(page);
+  if(location.hash!=='#'+page)history.pushState({page},'', '#'+page);
+},true);
+window.addEventListener('hashchange',pageFromHash);
+window.addEventListener('popstate',pageFromHash);
+['goStore','goLive','storeHome','liveHome'].forEach(id=>{const b=$(id);if(b)b.type='button'});
+pageFromHash();
 let storeProducts=[];
 let storeWhatsApp='62881025156837';
 async function loadPublicCatalog(){
