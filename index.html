@@ -35,13 +35,13 @@
  <nav class="siteNav"><div class="siteLogo">✦ PNG<b>Tuber</b>.web.id</div><span class="navSpacer"></span><span class="tiny">Toko PNGTuber • Live Studio</span></nav>
  <div class="siteHero"><div class="siteEyebrow">Selamat datang di Creator Studio</div><h1>Kreativitas digital,<br>mulai dari sini.</h1><p>Pilih layanan yang ingin Anda buka. Belanja aset PNGTuber dari toko online atau masuk ke studio untuk membuat tampilan live sendiri.</p></div>
  <div class="choiceGrid">
-  <article class="choiceCard"><div class="choiceIcon">🛍️</div><h2>Toko Online</h2><p>Lihat koleksi gambar PNG, karakter, dan aset digital. Pilih produk, cek harga, lalu pesan langsung melalui WhatsApp.</p><button class="primary" id="goStore">Masuk Toko Online →</button></article>
-  <article class="choiceCard"><div class="choiceIcon">🎙️</div><h2>Live PNGTuber</h2><p>Buka Creator Live Studio untuk mengatur karakter, scene, layer, musik, kamera, dan overlay live.</p><button class="primary" id="goLive">Masuk Live PNGTuber →</button></article>
+  <article class="choiceCard"><div class="choiceIcon">🛍️</div><h2>Toko Online</h2><p>Lihat koleksi gambar PNG, karakter, dan aset digital. Pilih produk, cek harga, lalu pesan langsung melalui WhatsApp.</p><button class="primary" id="goStore" type="button">Masuk Toko Online →</button></article>
+  <article class="choiceCard"><div class="choiceIcon">🎙️</div><h2>Live PNGTuber</h2><p>Buka Creator Live Studio untuk mengatur karakter, scene, layer, musik, kamera, dan overlay live.</p><button class="primary" id="goLive" type="button">Masuk Live PNGTuber →</button></article>
  </div>
  <div class="pageFooter">CREATOR STUDIO • Toko online dan studio live dalam satu halaman</div>
 </section>
 <section id="storePage" class="pageShell hiddenPage">
- <nav class="siteNav"><button id="storeHome">← Beranda</button><div class="siteLogo">✦ CREATOR <b>STORE</b></div><span class="navSpacer"></span><span class="tiny">Pesan melalui WhatsApp</span></nav>
+ <nav class="siteNav"><button id="storeHome" type="button">← Beranda</button><div class="siteLogo">✦ CREATOR <b>STORE</b></div><span class="navSpacer"></span><span class="tiny">Pesan melalui WhatsApp</span></nav>
  <div class="storeWrap"><div class="storeTitle"><div><div class="siteEyebrow">Koleksi digital</div><h1>Toko PNG & Aset Digital</h1><div class="tiny">Pilih produk lalu tekan tombol WhatsApp untuk memesan.</div></div></div>
   <div id="storeProducts" class="storeGrid"><div class="emptyProducts">Memuat katalog produk…</div></div>
   
@@ -49,7 +49,7 @@
 </section>
 
 <div class="app hiddenPage" id="liveApp">
-<header class="top"><button id="liveHome">← Beranda</button><div class="brand">✦ CREATOR <b>LIVE STUDIO</b></div><span class="livepill">● LOCAL + ONLINE OVERLAY</span><div class="topright"><button id="projectSave">Simpan</button><button id="projectLoad">Buka</button><button id="backupExport">Backup Offline</button><button id="backupImport">Pulihkan Backup</button><input id="backupFile" type="file" accept="application/json,.json" hidden><button id="recordBtn" class="danger">● Rekam</button><button id="exportBtn" class="primary">Ekspor PNG</button></div></header>
+<header class="top"><button id="liveHome" type="button">← Beranda</button><div class="brand">✦ CREATOR <b>LIVE STUDIO</b></div><span class="livepill">● LOCAL + ONLINE OVERLAY</span><div class="topright"><button id="projectSave">Simpan</button><button id="projectLoad">Buka</button><button id="backupExport">Backup Offline</button><button id="backupImport">Pulihkan Backup</button><input id="backupFile" type="file" accept="application/json,.json" hidden><button id="recordBtn" class="danger">● Rekam</button><button id="exportBtn" class="primary">Ekspor PNG</button></div></header>
 <main class="workspace">
 <aside class="left">
  <div class="sideBlock"><h2 class="sectionTitle">Scene / Adegan</h2><div id="sceneList" class="sceneList"></div><div class="actions" style="margin-top:8px"><button id="addScene">＋ Scene</button><button id="duplicateScene">Duplikat</button></div></div>
@@ -93,19 +93,17 @@ function showPage(which){
   if(page==='live')requestAnimationFrame(()=>{if(typeof fitStage==='function')fitStage();});
   window.scrollTo({top:0,behavior:'instant'});
 }
-function pageFromHash(){const h=location.hash.replace(/^#\/?/,'').toLowerCase();showPage(h==='store'?'store':(h==='live'?'live':'home'))}
-document.addEventListener('click',function(e){
-  const b=e.target.closest('#goStore,#goLive,#storeHome,#liveHome');
-  if(!b)return;
-  e.preventDefault();e.stopPropagation();
-  const page=b.id==='goStore'?'store':b.id==='goLive'?'live':'home';
-  showPage(page);
-  if(location.hash!=='#'+page)history.pushState({page},'', '#'+page);
-},true);
+function pageFromHash(){
+  const h=(location.hash||'').replace(/^#\/?/,'').toLowerCase();
+  showPage(h==='store'?'store':h==='live'?'live':'home');
+}
 window.addEventListener('hashchange',pageFromHash);
 window.addEventListener('popstate',pageFromHash);
-['goStore','goLive','storeHome','liveHome'].forEach(id=>{const b=$(id);if(b)b.type='button'});
-pageFromHash();
+// Navigasi memakai tautan hash native agar tetap bekerja pada sentuhan Android.
+[['goStore','#store'],['goLive','#live'],['storeHome','#home'],['liveHome','#home']].forEach(([id,href])=>{
+  const el=$(id);
+  if(el){el.setAttribute('type','button');el.setAttribute('onclick',"location.hash='"+href.slice(1)+"';return false;");}
+});
 let storeProducts=[];
 let storeWhatsApp='62881025156837';
 async function loadPublicCatalog(){
