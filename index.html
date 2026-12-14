@@ -160,6 +160,8 @@ async function restoreOffline(){
   for(const sc of scenes){for(const l of sc.layers||[]){if(l.asset){const blob=map.get('asset:'+l.asset);if(blob){assetBlobs[l.asset]=blob;if(blob.type.startsWith('video/')){const v=document.createElement('video');v.src=URL.createObjectURL(blob);v.loop=true;v.muted=true;v.autoplay=true;v.playsInline=true;await new Promise(done=>{v.onloadeddata=done;v.onerror=done});v.play().catch(()=>{});assets[l.asset]=v}else assets[l.asset]=await imageFromBlob(blob)}}}if(sc.bgImage&&!assets[sc.bgImage]){const blob=map.get('asset:'+sc.bgImage);if(blob){assetBlobs[sc.bgImage]=blob;assets[sc.bgImage]=await imageFromBlob(blob)}}}
   Object.keys(avatarFiles).forEach(k=>avatarFiles[k]=null);avatarBlobs={};
   for(const k of a?.value||[]){const blob=map.get('avatar:'+k);if(blob){avatarBlobs[k]=blob;avatarFiles[k]=await imageFromBlob(blob)}}
+  const avatarPreviewMap={main:['avatarMainPreview','avatarMainName'],openClosed:['previewOO','nameOO'],openOpen:['previewOM','nameOM'],closedClosed:['previewCO','nameCO'],closedOpen:['previewCM','nameCM']};
+  for(const [k,ids] of Object.entries(avatarPreviewMap)){if(avatarFiles[k]){$(ids[0]).src=URL.createObjectURL(avatarBlobs[k]);$(ids[1]).textContent='Tersimpan offline'}}
   musicTracks=(m?.value||[]).map(t=>{const blob=map.get('music:'+t.key);return blob?{name:t.name,key:t.key,blob,url:URL.createObjectURL(blob)}:null}).filter(Boolean);
   musicIndex=-1;renderMusicList();musicStatus(musicTracks.length+' lagu dipulihkan.');setRatio(ratios[p.value.ratio]?p.value.ratio:'16:9');renderLists();renderProps();render();status('Data offline dipulihkan otomatis.');
  }catch(e){console.error(e);status('Gagal memulihkan penyimpanan offline: '+e.message)}
@@ -169,15 +171,15 @@ function saveBackupFile(data){
  const u=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download='pngtuber-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1500);
 }
 async function exportOfflineBackup(){
- try{const db=await openOfflineDB(),tx=db.transaction('files','readonly'),all=await idbReq(tx.objectStore('files').getAll()),rows=[];
+ try{await saveOffline(false);const db=await openOfflineDB(),tx=db.transaction('files','readonly'),all=await idbReq(tx.objectStore('files').getAll()),rows=[];
   for(const x of all){const data=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>no(r.error);r.readAsDataURL(x.blob)});rows.push({key:x.key,data})}
   saveBackupFile({format:'pngtuber-offline-backup',version:1,project:serializable(),avatars:Object.keys(avatarBlobs),music:musicTracks.map(t=>({name:t.name,key:t.key})),files:rows});status('Backup offline berhasil dibuat.');
  }catch(e){alert('Backup gagal: '+e.message)}
 }
 async function importOfflineBackup(file){
  try{const d=JSON.parse(await file.text());if(d.format!=='pngtuber-offline-backup'||!d.project?.scenes?.length||!Array.isArray(d.files))throw Error('Format backup tidak valid');
-  const db=await openOfflineDB(),tx=db.transaction(['records','files'],'readwrite'),r=tx.objectStore('records'),b=tx.objectStore('files');b.clear();
-  for(const x of d.files){const blob=await(await fetch(x.data)).blob();b.put({key:x.key,blob})}
+  const decoded=[];for(const x of d.files){const blob=await(await fetch(x.data)).blob();decoded.push({key:x.key,blob})}
+  const db=await openOfflineDB(),tx=db.transaction(['records','files'],'readwrite'),r=tx.objectStore('records'),b=tx.objectStore('files');b.clear();decoded.forEach(x=>b.put(x));
   r.put({key:'project',value:d.project});r.put({key:'avatars',value:d.avatars||[]});r.put({key:'music',value:d.music||[]});
   await new Promise((ok,no)=>{tx.oncomplete=ok;tx.onerror=()=>no(tx.error);tx.onabort=()=>no(tx.error)});await restoreOffline();status('Backup berhasil dipulihkan.');
  }catch(e){alert('Pemulihan backup gagal: '+e.message)}
@@ -249,7 +251,7 @@ function onPointerMove(e){if(!pointers.has(e.pointerId))return;if(e.cancelable)e
  if(gesture.mode==='move'&&pointers.size===1){const p=pointers.get(e.pointerId);l.x=gesture.orig.x+(p.x-gesture.start.x)/canvas.width*100;l.y=gesture.orig.y+(p.y-gesture.start.y)/canvas.height*100}
  else if(gesture.mode==='resize'&&pointers.size===1){const p=pointers.get(e.pointerId),dx=(p.x-gesture.start.x)/canvas.width*100,dy=(p.y-gesture.start.y)/canvas.height*100,c=gesture.corner||'se',sx=c.includes('e')?1:-1,sy=c.includes('s')?1:-1,nw=Math.max(2,gesture.orig.w+sx*dx),nh=Math.max(2,gesture.orig.h+sy*dy);l.w=nw;l.h=nh;l.x=gesture.orig.x+(nw-gesture.orig.w)*sx/2;l.y=gesture.orig.y+(nh-gesture.orig.h)*sy/2}
  else if(gesture.mode==='pinch'&&pointers.size===2){const a=[...pointers.values()],dx=a[0].x-a[1].x,dy=a[0].y-a[1].y,c={x:(a[0].x+a[1].x)/2,y:(a[0].y+a[1].y)/2},scale=Math.max(.08,Math.min(12,Math.hypot(dx,dy)/gesture.dist));l.w=Math.max(2,gesture.orig.w*scale);l.h=Math.max(2,gesture.orig.h*scale);l.x=gesture.orig.x+(c.x-gesture.center.x)/canvas.width*100;l.y=gesture.orig.y+(c.y-gesture.center.y)/canvas.height*100}
- renderProps();render()}
+ renderProps();render();queueOfflineSave()}
 function onPointerEnd(e){if(!pointers.has(e.pointerId))return;pointers.delete(e.pointerId);try{if(stage.hasPointerCapture(e.pointerId))stage.releasePointerCapture(e.pointerId)}catch(_){}if(pointers.size===0){gesture=null;return}if(pointers.size===1){const p=[...pointers.values()][0],l=layer();gesture=l&&!l.locked&&l.type!=='gift'?{mode:'move',id:l.id,start:p,orig:{x:l.x,y:l.y,w:l.w,h:l.h}}:null}}
 if(window.PointerEvent){stage.addEventListener('pointerdown',onPointerDown,{passive:false});stage.addEventListener('pointermove',onPointerMove,{passive:false});stage.addEventListener('pointerup',onPointerEnd);stage.addEventListener('pointercancel',onPointerEnd);stage.addEventListener('lostpointercapture',onPointerEnd)}
 else{
