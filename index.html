@@ -99,11 +99,16 @@ function pageFromHash(){
 }
 window.addEventListener('hashchange',pageFromHash);
 window.addEventListener('popstate',pageFromHash);
-// Navigasi memakai tautan hash native agar tetap bekerja pada sentuhan Android.
-[['goStore','#store'],['goLive','#live'],['storeHome','#home'],['liveHome','#home']].forEach(([id,href])=>{
-  const el=$(id);
-  if(el){el.setAttribute('type','button');el.setAttribute('onclick',"location.hash='"+href.slice(1)+"';return false;");}
-});
+// Navigasi delegasi: tetap aktif meskipun elemen tombol berada di dalam kartu.
+document.addEventListener('click',function(e){
+  const button=e.target.closest('#goStore, #goLive, #storeHome, #liveHome');
+  if(!button)return;
+  e.preventDefault();
+  e.stopPropagation();
+  const page=button.id==='goStore'?'store':button.id==='goLive'?'live':'home';
+  try{history.pushState({page},'', '#'+page)}catch(_){location.hash=page}
+  showPage(page);
+},true);
 let storeProducts=[];
 let storeWhatsApp='62881025156837';
 async function loadPublicCatalog(){
@@ -245,7 +250,7 @@ function renderProps(){const l=layer(),none=!l;$('noSelection').classList.toggle
 function bind(id,key,parse=v=>v){$(id).addEventListener('input',()=>{const l=layer();if(!l||l.locked)return;l[key]=parse($(id).value);render()})}
 [['pName','name'],['pX','x',Number],['pY','y',Number],['pW','w',Number],['pH','h',Number],['pRotate','rotate',Number],['pOpacity','opacity',Number]].forEach(a=>bind(...a));
 $('pRotate').oninput=()=>$('rotateVal').textContent=$('pRotate').value+'°';$('pOpacity').oninput=()=>$('opacityVal').textContent=$('pOpacity').value+'%';
-$('pText').oninput=()=>{const l=layer();if(l){l.text=$('pText').value;render();queueOfflineSave()}};$('boardColor').oninput=()=>{const l=layer();if(l?.type==='board'){l.penColor=$('boardColor').value;queueOfflineSave()}};$('boardWidth').oninput=()=>{const l=layer();if(l?.type==='board'){l.penWidth=+$('boardWidth').value;queueOfflineSave()}};$('boardClear').onclick=()=>{const l=layer();if(l?.type==='board'){l.paths=[];render();queueOfflineSave();status('Semua coretan papan tulis dihapus.')}};$('musicOpen').onclick=()=>$('musicFiles').click();$('musicLayerPlay').onclick=()=>{const l=layer();if(l?.type==='music'&&musicTracks.length){l.trackIndex=+$('musicTrackSelect').value;playMusic(l.trackIndex,'single');queueOfflineSave()}};$('musicLayerStop').onclick=()=>{musicPlayer.pause();musicStatus('Pemutaran dihentikan.')}};$('pColor').oninput=()=>{const l=layer();if(l){l.color=$('pColor').value;render()}};$('pFont').oninput=()=>{const l=layer();if(l){l.font=+$('pFont').value;render()}};$('pBg').oninput=()=>{const l=layer();if(l){l.bg=$('pBg').value;render()}};$('pBgOn').onchange=()=>{const l=layer();if(l){l.bgOn=$('pBgOn').checked;render()}};
+$('pText').oninput=()=>{const l=layer();if(l){l.text=$('pText').value;render();queueOfflineSave()}};$('boardColor').oninput=()=>{const l=layer();if(l?.type==='board'){l.penColor=$('boardColor').value;queueOfflineSave()}};$('boardWidth').oninput=()=>{const l=layer();if(l?.type==='board'){l.penWidth=+$('boardWidth').value;queueOfflineSave()}};$('boardClear').onclick=()=>{const l=layer();if(l?.type==='board'){l.paths=[];render();queueOfflineSave();status('Semua coretan papan tulis dihapus.')}};$('musicOpen').onclick=()=>$('musicFiles').click();$('musicLayerPlay').onclick=()=>{const l=layer();if(l?.type==='music'&&musicTracks.length){l.trackIndex=+$('musicTrackSelect').value;playMusic(l.trackIndex,'single');queueOfflineSave()}};$('musicLayerStop').onclick=()=>{musicPlayer.pause();musicStatus('Pemutaran dihentikan.')};$('pColor').oninput=()=>{const l=layer();if(l){l.color=$('pColor').value;render()}};$('pFont').oninput=()=>{const l=layer();if(l){l.font=+$('pFont').value;render()}};$('pBg').oninput=()=>{const l=layer();if(l){l.bg=$('pBg').value;render()}};$('pBgOn').onchange=()=>{const l=layer();if(l){l.bgOn=$('pBgOn').checked;render()}};
 $('pGiftUrl').onchange=()=>{const l=layer();if(l){l.url=$('pGiftUrl').value.trim();render()}};$('pGiftProvider').onchange=()=>{const l=layer();if(l)l.provider=$('pGiftProvider').value};[['pGiftX','fx'],['pGiftY','fy'],['pGiftW','fw'],['pGiftH','fh']].forEach(([id,k])=>$(id).oninput=()=>{const l=layer();if(l){l[k]=Number($(id).value);render()}});
 $('giftLoad').onclick=()=>{const l=layer();if(!l||l.type!=='gift'){alert('Pilih layer Gift Link.');return}try{const u=new URL($('pGiftUrl').value.trim());if(!['http:','https:'].includes(u.protocol))throw Error();l.url=u.href;$('giftFrame').dataset.url='';syncGiftFrame();status('URL overlay dipasang. Jika iframe diblokir, gunakan Browser Source.')}catch(e){alert('Masukkan URL overlay valid yang diawali https:// atau http://')}};
 $('giftOpen').onclick=()=>{try{const u=new URL($('pGiftUrl').value.trim());if(!['http:','https:'].includes(u.protocol))throw Error();window.open(u.href,'_blank','noopener')}catch(e){alert('Masukkan URL overlay valid.')}};
@@ -319,6 +324,8 @@ stage.addEventListener('dblclick',e=>{const p=pointerPos(e),l=hit(p);if(!l||l.ty
 $('recordBtn').onclick=()=>{if(mediaRecorder?.state==='recording'){mediaRecorder.stop();return}try{if(!canvas.captureStream||!window.MediaRecorder)throw Error('Perekaman tidak didukung browser ini.');const stream=canvas.captureStream(30);if(audioStream)audioStream.getAudioTracks().forEach(t=>stream.addTrack(t));const mime=MediaRecorder.isTypeSupported('video/webm;codecs=vp9')?'video/webm;codecs=vp9':'video/webm';mediaRecorder=new MediaRecorder(stream,{mimeType:mime});recordChunks=[];mediaRecorder.ondataavailable=e=>{if(e.data.size)recordChunks.push(e.data)};mediaRecorder.onstop=()=>{const blob=new Blob(recordChunks,{type:'video/webm'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='creator-live-recording.webm';a.click();$('recordBtn').textContent='● Rekam';$('recordStatus').textContent='Rekaman tersimpan (iframe overlay tidak ikut)'};mediaRecorder.start();$('recordBtn').textContent='■ Stop';$('recordStatus').textContent='Sedang merekam canvas'}catch(e){alert('Perekaman gagal: '+e.message)}};
 $('exportBtn').onclick=()=>canvas.toBlob(blob=>{if(!blob)return;const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='creator-live-scene.png';a.click()},'image/png');
 renderLists();renderProps();setRatio('16:9');requestAnimationFrame(fitStage);restoreOffline();
+// Terapkan hash awal hanya setelah seluruh fungsi dan data selesai diinisialisasi.
+pageFromHash();
 })();
 </script>
 </body>
