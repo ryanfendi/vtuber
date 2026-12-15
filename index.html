@@ -87,7 +87,7 @@ body[data-output="true"] #stage:fullscreen{inset:0!important}
  <div class="previewArea" id="previewArea"><div class="stage" id="stage"><canvas id="render" width="1280" height="720"></canvas><iframe id="giftFrame" class="giftFrame" title="Live gift overlay" allow="autoplay; fullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe></div></div>
  <div class="tiny">Rasio output dipertahankan saat fullscreen. Pilih dan geser layer pada preview. Overlay web tampil di atas canvas.</div>
  <div class="belowPreview"><button id="cameraToggle">Kamera: OFF</button><button id="muteToggle">Mic: OFF</button><button id="musicToggle" aria-pressed="true">♫ Music: ON</button><label class="musicVolumeControl" for="musicVolume" style="display:flex;align-items:center;gap:7px;min-width:145px"><span class="tiny">Vol. Music</span><input id="musicVolume" type="range" min="0" max="100" value="70" step="1" style="width:100px"></label><button id="giftToggle">Overlay: ON</button><span class="tiny" id="recordStatus">Siap • 1280 × 720</span></div>
- <div style="background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:10px"><div class="grid2"><div><div class="tiny">Audio mic</div><div class="meter"><i id="audioMeter2"></i></div></div><div><div class="tiny">Status media</div><div id="mediaStatus" class="tiny">Tidak ada media aktif</div></div></div></div>
+ <div style="background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:10px"><div class="grid2"><div><div class="tiny">Audio mic</div><div class="meter"><i id="audioMeter2"></i></div></div><div><div class="tiny">Status media</div><div id="mediaStatus" class="tiny">Tidak ada media aktif</div></div></div><details id="faceSettings" style="margin-top:10px"><summary style="cursor:pointer;font-weight:700">⚙ Pengaturan sensitivitas Face Tracking</summary><div class="field" style="margin-top:10px"><label for="mouthSensitivity">Sensitivitas gerakan mulut <b id="mouthSensitivityValue">Tinggi</b></label><input id="mouthSensitivity" type="range" min="1" max="10" value="8" step="1" style="width:100%"><div class="tiny">Naikkan jika mulut sulit terdeteksi saat berbicara.</div></div><div class="field"><label for="eyeSensitivity">Sensitivitas kedipan mata <b id="eyeSensitivityValue">Normal</b></label><input id="eyeSensitivity" type="range" min="1" max="10" value="6" step="1" style="width:100%"><div class="tiny">Naikkan jika kedipan belum tertangkap. Terlalu tinggi dapat memicu kedipan palsu.</div></div><div class="field"><label for="faceTrackingSpeed">Kecepatan pelacakan <b id="faceTrackingSpeedValue">Cepat</b></label><input id="faceTrackingSpeed" type="range" min="1" max="10" value="8" step="1" style="width:100%"><div class="tiny">Nilai tinggi membuat respons lebih cepat, tetapi dapat lebih sensitif terhadap gerakan kecil.</div></div></details></div>
 </section>
 <aside class="right"><h2 class="sectionTitle">Properti sumber</h2><div id="noSelection" class="empty">Pilih layer untuk mengubah properti.</div><div id="properties" class="hidden">
  <div class="field"><label>Nama layer</label><input id="pName" type="text"></div><div class="grid2"><div class="field"><label>Posisi X (%)</label><input id="pX" type="number"></div><div class="field"><label>Posisi Y (%)</label><input id="pY" type="number"></div></div><div class="grid2"><div class="field"><label>Lebar (%)</label><input id="pW" type="number"></div><div class="field"><label>Tinggi (%)</label><input id="pH" type="number"></div></div><div class="field"><label>Rotasi</label><input id="pRotate" type="range" min="-180" max="180"><span class="tiny" id="rotateVal">0°</span></div><div class="field"><label>Opasitas</label><input id="pOpacity" type="range" min="0" max="100"><span class="tiny" id="opacityVal">100%</span></div><div class="actions"><button id="pLock">Kunci: OFF</button><button id="pVisible">Tampil: ON</button></div>
@@ -342,12 +342,27 @@ function scheduleBlink(){clearTimeout(blinkTimer);blinkTimer=setTimeout(()=>{if(
 // Face tracking kamera: tidak menggunakan mikrofon. Landmark wajah dipakai untuk
 // memperkirakan mata berkedip dan mulut terbuka/tertutup secara real-time.
 let faceLandmarker=null,faceVisionPromise=null,faceTrackRAF=0,cameraFaceTracking=false,lastFaceDetectAt=0;
+let faceSettings={mouth:8,eyes:6,speed:8};
+function readFaceSettings(){
+ for(const k of ['mouth','eyes','speed']){const el=$(''+({mouth:'mouthSensitivity',eyes:'eyeSensitivity',speed:'faceTrackingSpeed'}[k]));if(el)faceSettings[k]=Number(el.value)||faceSettings[k]}
+}
+function updateFaceSettingLabels(){
+ const labels={1:'Rendah',2:'Rendah',3:'Sedang',4:'Sedang',5:'Normal',6:'Normal',7:'Tinggi',8:'Tinggi',9:'Sangat tinggi',10:'Maksimal'};
+ for(const [id,key] of [['mouthSensitivity','mouth'],['eyeSensitivity','eyes'],['faceTrackingSpeed','speed']]){
+  const el=$(id),out=$(id+'Value');if(el&&out)out.textContent=labels[Number(el.value)]||'Normal';
+ }
+ readFaceSettings();
+}
+['mouthSensitivity','eyeSensitivity','faceTrackingSpeed'].forEach(id=>$(id)?.addEventListener('input',updateFaceSettingLabels));
+updateFaceSettingLabels();
 async function loadFaceLandmarker(){
  if(faceLandmarker)return faceLandmarker;
  if(!faceVisionPromise)faceVisionPromise=(async()=>{
   const vision=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm');
   const files=await vision.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
-  faceLandmarker=await vision.FaceLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task',delegate:'GPU'},runningMode:'VIDEO',numFaces:1,minFaceDetectionConfidence:.55,minFacePresenceConfidence:.55,minTrackingConfidence:.55});
+  const opts={baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task',delegate:'GPU'},runningMode:'VIDEO',numFaces:1,minFaceDetectionConfidence:.35,minFacePresenceConfidence:.35,minTrackingConfidence:.35};
+  try{faceLandmarker=await vision.FaceLandmarker.createFromOptions(files,opts)}
+  catch(gpuError){opts.baseOptions.delegate='CPU';faceLandmarker=await vision.FaceLandmarker.createFromOptions(files,opts)}
   return faceLandmarker;
  })().catch(err=>{faceVisionPromise=null;throw err});
  return faceVisionPromise;
@@ -355,21 +370,29 @@ async function loadFaceLandmarker(){
 function landmarkDistance(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
 function faceTrackingFrame(now){
  if(!cameraFaceTracking||!cameraStream)return;
- if(now-lastFaceDetectAt>32&&cameraVideo.readyState>=2){
+ const interval= Math.max(24,66-(faceSettings.speed*4));
+ if(now-lastFaceDetectAt>interval&&cameraVideo.readyState>=2){
   lastFaceDetectAt=now;
   try{
    const result=faceLandmarker?.detectForVideo(cameraVideo,now),p=result?.faceLandmarks?.[0];
    if(p){
-    const earL=(landmarkDistance(p[160],p[144])+landmarkDistance(p[158],p[153]))/(2*Math.max(.001,landmarkDistance(p[33],p[133])));
-    const earR=(landmarkDistance(p[385],p[380])+landmarkDistance(p[387],p[373]))/(2*Math.max(.001,landmarkDistance(p[362],p[263])));
+    // EAR dinormalisasi terhadap lebar mata; MAR terhadap lebar mulut.
+    // Ambang adaptif memudahkan deteksi ketika wajah memenuhi sebagian besar frame.
+    const eyeWidthL=Math.max(.001,landmarkDistance(p[33],p[133]));
+    const eyeWidthR=Math.max(.001,landmarkDistance(p[362],p[263]));
+    const earL=(landmarkDistance(p[160],p[144])+landmarkDistance(p[158],p[153]))/(2*eyeWidthL);
+    const earR=(landmarkDistance(p[385],p[380])+landmarkDistance(p[387],p[373]))/(2*eyeWidthR);
     const ear=(earL+earR)/2;
     const mar=landmarkDistance(p[13],p[14])/Math.max(.001,landmarkDistance(p[61],p[291]));
-    eyesClosed=blinkEnabled?(eyesClosed?ear<.23:ear<.18):false;
-    mouthOpen=mouthOpen?mar>.22:mar>.29;
-    $('mediaStatus').textContent='Face tracking aktif • mata '+(eyesClosed?'tertutup':'terbuka')+' • mulut '+(mouthOpen?'terbuka':'tertutup');
+    const mouthOpenThreshold=.30-(faceSettings.mouth-1)*.019;
+    const mouthCloseThreshold=mouthOpenThreshold*.78;
+    const eyeCloseThreshold=.145+(faceSettings.eyes-1)*.009;
+    eyesClosed=blinkEnabled?(eyesClosed?ear<eyeCloseThreshold*1.22:ear<eyeCloseThreshold):false;
+    mouthOpen=mouthOpen?mar>mouthCloseThreshold:mar>mouthOpenThreshold;
+    $('mediaStatus').textContent='Face tracking aktif • mata '+(eyesClosed?'tertutup':'terbuka')+' • mulut '+(mouthOpen?'terbuka':'tertutup')+' • MAR '+mar.toFixed(2);
    }else{
     eyesClosed=false;mouthOpen=false;
-    $('mediaStatus').textContent='Kamera aktif • wajah belum terdeteksi';
+    $('mediaStatus').textContent='Kamera aktif • wajah belum terdeteksi. Hadapkan wajah ke kamera.';
    }
    render();
   }catch(err){$('mediaStatus').textContent='Face tracking berhenti: '+err.message;cameraFaceTracking=false}
@@ -379,12 +402,12 @@ function faceTrackingFrame(now){
 async function startCamera(){
  try{
   if(!navigator.mediaDevices?.getUserMedia)throw Error('Browser tidak mendukung akses kamera.');
-  cameraStream=cameraStream||await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false});
+  cameraStream=cameraStream||await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:960},height:{ideal:720},frameRate:{ideal:30}},audio:false});
   cameraVideo.srcObject=cameraStream;await cameraVideo.play();cameraSource=cameraVideo;
   $('cameraToggle').textContent='Kamera: ON';$('mediaStatus').textContent='Kamera aktif • memuat deteksi wajah…';render();
   cameraFaceTracking=true;
-  try{await loadFaceLandmarker();if(cameraFaceTracking){lastFaceDetectAt=0;cancelAnimationFrame(faceTrackRAF);faceTrackRAF=requestAnimationFrame(faceTrackingFrame);$('mediaStatus').textContent='Face tracking aktif • tidak memerlukan Mic';}}
-  catch(modelError){cameraFaceTracking=false;$('mediaStatus').textContent='Kamera aktif, tetapi model deteksi wajah gagal dimuat. Periksa koneksi internet lalu matikan/hidupkan Kamera.';console.error('Face tracking model:',modelError)}
+  try{await loadFaceLandmarker();if(cameraFaceTracking){lastFaceDetectAt=0;cancelAnimationFrame(faceTrackRAF);faceTrackRAF=requestAnimationFrame(faceTrackingFrame);$('mediaStatus').textContent='Face tracking aktif • atur sensitivitas di Pengaturan Face Tracking';}}
+  catch(modelError){cameraFaceTracking=false;$('mediaStatus').textContent='Model deteksi wajah gagal dimuat. Periksa internet, lalu coba Kamera OFF/ON.';console.error('Face tracking model:',modelError)}
  }catch(e){alert('Kamera memerlukan izin dan halaman HTTPS atau localhost. '+e.message)}
 }
 function stopCamera(){
