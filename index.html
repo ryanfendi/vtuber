@@ -167,7 +167,7 @@ const idbReq=q=>new Promise((resolve,reject)=>{q.onsuccess=()=>resolve(q.result)
 function queueOfflineSave(){if(offlineRestoring)return;clearTimeout(offlineSaveTimer);offlineSaveTimer=setTimeout(()=>saveOffline(false),500)}
 async function toStoredFile(file){if(!(file instanceof Blob))return null;return{bytes:await file.arrayBuffer(),mime:file.type||'application/octet-stream',name:file.name||''}}
 function fromStoredFile(item){if(item instanceof Blob)return item;if(item?.bytes instanceof ArrayBuffer)return new Blob([item.bytes],{type:item.mime||'application/octet-stream'});return null}
-async async function saveOffline(show){
+async function saveOffline(show){
  if(offlineRestoring)return;
  try{
   const records=[];
@@ -181,7 +181,7 @@ async async function saveOffline(show){
  }catch(e){console.error(e);if(show){status('Penyimpanan offline gagal: '+e.message);alert('Penyimpanan offline gagal: '+e.message+'. Coba ekspor Backup Offline.')}} 
 }
 function imageFromBlob(blob){return new Promise((ok,no)=>{const u=URL.createObjectURL(blob),im=new Image();im.onload=()=>{URL.revokeObjectURL(u);ok(im)};im.onerror=()=>{URL.revokeObjectURL(u);no(Error('Gambar rusak'))};im.src=u})}
-async async function restoreOffline(){
+async function restoreOffline(){
  try{
   const db=await openOfflineDB(),tx=db.transaction(['records','files'],'readonly'),r=tx.objectStore('records'),b=tx.objectStore('files');
   const [p,a,m,all]=await Promise.all([idbReq(r.get('project')),idbReq(r.get('avatars')),idbReq(r.get('music')),idbReq(b.getAll())]);
