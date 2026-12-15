@@ -18,6 +18,13 @@ android {
   }
   kotlinOptions { jvmTarget = "17" }
 }
+configurations.configureEach {
+  resolutionStrategy.force(
+    "org.jetbrains.kotlin:kotlin-stdlib:2.2.21",
+    "org.jetbrains.kotlin:kotlin-stdlib-jdk7:2.2.21",
+    "org.jetbrains.kotlin:kotlin-stdlib-jdk8:2.2.21"
+  )
+}
 dependencies {
   implementation("com.github.pedroSG94.RootEncoder:library:2.8.2")
   implementation("androidx.core:core-ktx:1.15.0")
