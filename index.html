@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#11111b">
 <title>PNGTuber.web.id - Creator Live Studio</title>
-<link rel="icon" type="image/webp" href="assets/pngtuber-logo.webp">
-<link rel="apple-touch-icon" href="assets/pngtuber-logo.webp">
+<link rel="icon" type="image/png" href="assets/products/pngtuber-logo.png">
+<link rel="apple-touch-icon" href="assets/products/pngtuber-logo.png">
 <style>
 :root{--bg:#101018;--panel:#191923;--panel2:#222231;--line:#343447;--muted:#a6a6ba;--txt:#f6f4ff;--pink:#ff5da8;--violet:#9b7cff;--cyan:#63d8e8;--green:#58d6a0}
 *{box-sizing:border-box}
@@ -37,7 +37,7 @@
 </head>
 <body>
 <section id="homePage" class="pageShell">
- <nav class="siteNav"><div class="siteLogo"><img src="assets/pngtuber-logo.webp" alt="Logo PNGTuber"><span class="siteLogoText">PNGTuber<b>.web.id</b></span></div><span class="navSpacer"></span><span class="tiny">Toko PNGTuber • Live Studio</span></nav>
+ <nav class="siteNav"><div class="siteLogo"><img src="assets/products/pngtuber-logo.png" alt="Logo PNGTuber"><span class="siteLogoText">PNGTuber<b>.web.id</b></span></div><span class="navSpacer"></span><span class="tiny">Toko PNGTuber • Live Studio</span></nav>
  <div class="siteHero"><div class="siteEyebrow">Selamat datang di Creator Studio</div><h1>Kreativitas digital,<br>mulai dari sini.</h1><p>Pilih layanan yang ingin Anda buka. Belanja aset PNGTuber dari toko online atau masuk ke studio untuk membuat tampilan live sendiri.</p></div>
  <div class="choiceGrid">
   <article class="choiceCard"><div class="choiceIcon">🛍️</div><h2>Toko Online</h2><p>Lihat koleksi gambar PNG, karakter, dan aset digital. Pilih produk, cek harga, lalu pesan langsung melalui WhatsApp.</p><button class="primary" id="goStore" type="button">Masuk Toko Online →</button></article>
@@ -46,7 +46,7 @@
  <div class="pageFooter">CREATOR STUDIO • Toko online dan studio live dalam satu halaman</div>
 </section>
 <section id="storePage" class="pageShell hiddenPage">
- <nav class="siteNav"><button id="storeHome" type="button">← Beranda</button><div class="siteLogo"><img src="assets/pngtuber-logo.webp" alt="Logo PNGTuber"><span class="siteLogoText">CREATOR <b>STORE</b></span></div><span class="navSpacer"></span><span class="tiny">Pesan melalui WhatsApp</span></nav>
+ <nav class="siteNav"><button id="storeHome" type="button">← Beranda</button><div class="siteLogo"><img src="assets/products/pngtuber-logo.png" alt="Logo PNGTuber"><span class="siteLogoText">CREATOR <b>STORE</b></span></div><span class="navSpacer"></span><span class="tiny">Pesan melalui WhatsApp</span></nav>
  <div class="storeWrap"><div class="storeTitle"><div><div class="siteEyebrow">Koleksi digital</div><h1>Toko PNG & Aset Digital</h1><div class="tiny">Pilih produk lalu tekan tombol WhatsApp untuk memesan.</div></div></div>
   <div id="storeProducts" class="storeGrid"><div class="emptyProducts">Memuat katalog produk…</div></div>
   
@@ -54,7 +54,7 @@
 </section>
 
 <div class="app hiddenPage" id="liveApp">
-<header class="top"><button id="liveHome" type="button">← Beranda</button><div class="brand"><img src="assets/pngtuber-logo.webp" alt="Logo PNGTuber"><span>CREATOR <b>LIVE STUDIO</b></span></div><span class="livepill">● LOCAL + ONLINE OVERLAY</span><div class="topright"><button id="projectSave">Simpan</button><button id="projectLoad">Buka</button><button id="backupExport">Backup Offline</button><button id="backupImport">Pulihkan Backup</button><input id="backupFile" type="file" accept="application/json,.json" hidden><button id="recordBtn" class="danger">● Rekam</button><button id="exportBtn" class="primary">Ekspor PNG</button></div></header>
+<header class="top"><button id="liveHome" type="button">← Beranda</button><div class="brand"><img src="assets/products/pngtuber-logo.png" alt="Logo PNGTuber"><span>CREATOR <b>LIVE STUDIO</b></span></div><span class="livepill">● LOCAL + ONLINE OVERLAY</span><div class="topright"><button id="projectSave">Simpan</button><button id="projectLoad">Buka</button><button id="backupExport">Backup Offline</button><button id="backupImport">Pulihkan Backup</button><input id="backupFile" type="file" accept="application/json,.json" hidden><button id="recordBtn" class="danger">● Rekam</button><button id="exportBtn" class="primary">Ekspor PNG</button></div></header>
 <main class="workspace">
 <aside class="left">
  <div class="sideBlock"><h2 class="sectionTitle">Scene / Adegan</h2><div id="sceneList" class="sceneList"></div><div class="actions" style="margin-top:8px"><button id="addScene">＋ Scene</button><button id="duplicateScene">Duplikat</button></div></div>
@@ -341,7 +341,7 @@ edStyle.textContent='#layerEditPopup{display:none;position:fixed;inset:0;z-index
 document.head.append(edStyle);
 edStyle.textContent += '#fullEditBtn{font-size:14px}#layerEditPopup{z-index:100001}#layerEditPopup .box{max-height:calc(100dvh - 24px)}';
 
-const ed=document.createElement('div');ed.id='layerEditPopup';ed.innerHTML='<div class="box"><div class="popupBrand"><img src="assets/pngtuber-logo.webp" alt="Logo PNGTuber"><h2 id="edTitle">Edit sumber</h2></div><div class="grid" id="edFields"></div><div id="edBoard" style="display:none"><div class="actions" id="edBoardTools"><button data-tool="pen" class="active">✎ Pena</button><button data-tool="arrow">➜ Panah</button><button data-tool="line">／ Garis</button><button data-tool="eraser">⌫ Penghapus</button><button data-tool="text">Teks</button></div><div class="grid"><div><label>Warna pena</label><input id="edPenColor" type="color" value="#111111"></div><div><label>Ketebalan pena</label><input id="edPenWidth" type="range" min="1" max="40" value="5"></div></div><div class="actions"><button id="edUndo">↶ Undo</button><button id="edRedo">↷ Redo</button><button id="edClear" class="danger">Hapus semua</button></div><p class="tiny">Pilih alat lalu gambar langsung di papan pada preview. Undo dan Redo mengembalikan langkah satu per satu.</p></div><div class="actions"><button id="edClose">Tutup</button><button id="edSave" class="primary">Simpan perubahan</button></div></div>';
+const ed=document.createElement('div');ed.id='layerEditPopup';ed.innerHTML='<div class="box"><div class="popupBrand"><img src="assets/products/pngtuber-logo.png" alt="Logo PNGTuber"><h2 id="edTitle">Edit sumber</h2></div><div class="grid" id="edFields"></div><div id="edBoard" style="display:none"><div class="actions" id="edBoardTools"><button data-tool="pen" class="active">✎ Pena</button><button data-tool="arrow">➜ Panah</button><button data-tool="line">／ Garis</button><button data-tool="eraser">⌫ Penghapus</button><button data-tool="text">Teks</button></div><div class="grid"><div><label>Warna pena</label><input id="edPenColor" type="color" value="#111111"></div><div><label>Ketebalan pena</label><input id="edPenWidth" type="range" min="1" max="40" value="5"></div></div><div class="actions"><button id="edUndo">↶ Undo</button><button id="edRedo">↷ Redo</button><button id="edClear" class="danger">Hapus semua</button></div><p class="tiny">Pilih alat lalu gambar langsung di papan pada preview. Undo dan Redo mengembalikan langkah satu per satu.</p></div><div class="actions"><button id="edClose">Tutup</button><button id="edSave" class="primary">Simpan perubahan</button></div></div>';
 document.body.append(ed);
 const fullEditBtn=document.createElement('button');fullEditBtn.id='fullEditBtn';const fullLockBtn=document.createElement('button');fullLockBtn.id='fullLockBtn';
 let edId=null,edTool='pen',edUndo=[],edRedo=[],edGesture=null;
