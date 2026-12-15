@@ -347,7 +347,7 @@ $('giftToggle').onclick=()=>{giftOn=!giftOn;$('giftToggle').textContent='Overlay
 // Playlist musik lokal: putar satu lagu atau seluruh daftar secara berurutan.
 const musicPlayer=$('musicPlayer');let musicTracks=[],musicIndex=-1,musicMode='single';
 // Mixer Web Audio: satu bus gabungan untuk mikrofon dan playlist musik.
-let mixCtx=null,mixMicSource=null,mixMusicSource=null,mixMicGain=null,mixMusicGain=null,mixBus=null,mixDestination=null,mixMonitorGain=null,mixMonitorOn=false,musicEnabled=true,musicVolumeLevel=.7;
+let mixCtx=null,mixMicSource=null,mixMusicSource=null,mixMicGain=null,mixMusicGain=null,mixBus=null,mixDestination=null,mixMonitorGain=null,mixMonitorOn=false,musicEnabled=false,musicVolumeLevel=.7;
 function ensureAudioMixer(){
  if(!mixCtx){
   mixCtx=new(window.AudioContext||window.webkitAudioContext)();
@@ -380,7 +380,28 @@ function updateMusicControls(){
  const slider=$('musicVolume');if(slider)slider.value=String(Math.round(musicVolumeLevel*100));
  if(mixMusicGain&&mixCtx)mixMusicGain.gain.setTargetAtTime(musicEnabled?musicVolumeLevel:0,mixCtx.currentTime,.025);
 }
-$('musicToggle').onclick=()=>{musicEnabled=!musicEnabled;ensureAudioMixer();updateMusicControls();musicStatus(musicEnabled?'Audio musik aktif.':'Audio musik dimatikan.')};
+$('musicToggle').onclick=async()=>{
+ musicEnabled=!musicEnabled;
+ if(musicEnabled){
+  updateMusicControls();
+  if(!musicTracks.length){musicStatus('Music ON • Upload lagu terlebih dahulu.');return}
+  try{
+   attachMusicToMixer();
+   if(musicIndex<0||musicIndex>=musicTracks.length){musicIndex=0;musicMode='all';musicPlayer.src=musicTracks[musicIndex].url;musicPlayer.load()}
+   await mixCtx.resume();
+   if(musicPlayer.ended){musicPlayer.currentTime=0}
+   await musicPlayer.play();
+   musicStatus('Music ON • Memutar: '+(musicTracks[musicIndex]?.name||'lagu'));
+   renderMusicList();
+  }catch(err){musicStatus('Tidak dapat memutar otomatis. Tekan Play pada pemutar lagu: '+err.message)}
+ }else{
+  musicPlayer.pause();
+  try{musicPlayer.currentTime=0}catch(e){}
+  updateMusicControls();
+  musicStatus('Music OFF • Pemutaran dihentikan.');
+ }
+ updateMusicControls();
+};
 $('musicVolume').oninput=e=>{musicVolumeLevel=Math.max(0,Math.min(1,Number(e.target.value)/100));ensureAudioMixer();updateMusicControls();musicStatus('Volume musik: '+Math.round(musicVolumeLevel*100)+'%')};
 updateMusicControls();
 $('liveAudioToggle').onclick=async()=>{
@@ -391,7 +412,7 @@ $('liveAudioToggle').onclick=async()=>{
 };
 function musicStatus(t){$('musicStatus').textContent=t}
 function renderMusicList(){const box=$('musicList');box.innerHTML='';if(!musicTracks.length){box.innerHTML='<div class="empty">Playlist masih kosong.</div>';return}musicTracks.forEach((t,i)=>{const row=document.createElement('div');row.className='musicTrack'+(i===musicIndex?' active':'');const name=document.createElement('span');name.className='trackName';name.textContent=(i+1)+'. '+t.name;const play=document.createElement('button');play.textContent='▶';play.title='Putar lagu ini';play.onclick=()=>playMusic(i,'single');const del=document.createElement('button');del.textContent='✕';del.title='Hapus lagu';del.onclick=()=>{if(i===musicIndex){musicPlayer.pause();musicPlayer.removeAttribute('src');musicIndex=-1}URL.revokeObjectURL(t.url);musicTracks.splice(i,1);if(musicIndex>i)musicIndex--;renderMusicList();musicStatus('Lagu dihapus dari playlist.')};row.append(name,play,del);box.append(row)})}
-function playMusic(i,mode='single'){attachMusicToMixer();if(!musicTracks.length){musicStatus('Upload lagu terlebih dahulu.');return}if(i<0||i>=musicTracks.length)return;musicIndex=i;musicMode=mode;musicPlayer.src=musicTracks[i].url;musicPlayer.load();musicPlayer.play().then(()=>{musicStatus('Memutar: '+musicTracks[i].name+(mode==='all'?' • mode semua lagu':' • satu lagu'));renderMusicList()}).catch(()=>musicStatus('Tekan tombol Play pada pemutar audio untuk memulai.'));renderMusicList()}
+function playMusic(i,mode='single'){attachMusicToMixer();if(!musicTracks.length){musicStatus('Upload lagu terlebih dahulu.');return}if(i<0||i>=musicTracks.length)return;musicEnabled=true;updateMusicControls();musicIndex=i;musicMode=mode;musicPlayer.src=musicTracks[i].url;musicPlayer.load();musicPlayer.play().then(()=>{musicStatus('Memutar: '+musicTracks[i].name+(mode==='all'?' • mode semua lagu':' • satu lagu'));renderMusicList()}).catch(()=>musicStatus('Tekan tombol Play pada pemutar audio untuk memulai.'));renderMusicList()}
 $('musicFiles').addEventListener('change',async e=>{for(const picked of [...(e.target.files||[])]){if(!picked.type.startsWith('audio/')&&!/\.(mp3|wav|ogg|m4a|aac|flac)$/i.test(picked.name))continue;try{const blob=new Blob([await picked.arrayBuffer()],{type:picked.type||'audio/mpeg'});musicTracks.push({name:picked.name,key:uid().toString(),blob,url:URL.createObjectURL(blob)})}catch(err){musicStatus('Gagal membaca '+picked.name+': '+err.message)}}renderMusicList();musicStatus(musicTracks.length+' lagu tersedia.');queueOfflineSave();e.target.value='' });
 $('musicPlayAll').onclick=()=>playMusic(0,'all');$('musicStop').onclick=()=>{musicPlayer.pause();musicMode='single';musicStatus('Pemutaran dihentikan.')};$('musicPrev').onclick=()=>{if(musicTracks.length)playMusic(Math.max(0,musicIndex-1),musicMode)};$('musicNext').onclick=()=>{if(musicTracks.length)playMusic((musicIndex+1)%musicTracks.length,musicMode)};
 musicPlayer.addEventListener('ended',()=>{if(musicMode==='all'&&musicIndex<musicTracks.length-1)playMusic(musicIndex+1,'all');else{musicStatus('Selesai: '+(musicTracks[musicIndex]?.name||'lagu'));renderMusicList()}});
