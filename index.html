@@ -86,7 +86,7 @@ body[data-output="true"] #stage:fullscreen{inset:0!important}
  <div class="previewHead"><div><b>Preview Program</b> <span class="tiny" id="sceneName">Scene 1</span></div><div class="previewTools"><button id="ratio16">16:9</button><button id="ratio9">9:16</button><button id="ratio1">1:1</button><button id="fullScreen">⛶ Fullscreen</button><span class="zoomTools"><button id="zoomOut" title="Perkecil layer">−</button><button id="zoomReset" title="Ukuran 100%">100%</button><button id="zoomIn" title="Perbesar layer">＋</button></span></div></div>
  <div class="previewArea" id="previewArea"><div class="stage" id="stage"><canvas id="render" width="1280" height="720"></canvas><iframe id="giftFrame" class="giftFrame" title="Live gift overlay" allow="autoplay; fullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe></div></div>
  <div class="tiny">Rasio output dipertahankan saat fullscreen. Pilih dan geser layer pada preview. Overlay web tampil di atas canvas.</div>
- <div class="belowPreview"><button id="cameraToggle">Kamera: OFF</button><button id="muteToggle">Mic: OFF</button><button id="giftToggle">Overlay: ON</button><span class="tiny" id="recordStatus">Siap • 1280 × 720</span></div>
+ <div class="belowPreview"><button id="cameraToggle">Kamera: OFF</button><button id="muteToggle">Mic: OFF</button><button id="musicToggle" aria-pressed="true">♫ Music: ON</button><label class="musicVolumeControl" for="musicVolume" style="display:flex;align-items:center;gap:7px;min-width:145px"><span class="tiny">Vol. Music</span><input id="musicVolume" type="range" min="0" max="100" value="70" step="1" style="width:100px"></label><button id="giftToggle">Overlay: ON</button><span class="tiny" id="recordStatus">Siap • 1280 × 720</span></div>
  <div style="background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:10px"><div class="grid2"><div><div class="tiny">Audio mic</div><div class="meter"><i id="audioMeter2"></i></div></div><div><div class="tiny">Status media</div><div id="mediaStatus" class="tiny">Tidak ada media aktif</div></div></div></div>
 </section>
 <aside class="right"><h2 class="sectionTitle">Properti sumber</h2><div id="noSelection" class="empty">Pilih layer untuk mengubah properti.</div><div id="properties" class="hidden">
@@ -347,13 +347,13 @@ $('giftToggle').onclick=()=>{giftOn=!giftOn;$('giftToggle').textContent='Overlay
 // Playlist musik lokal: putar satu lagu atau seluruh daftar secara berurutan.
 const musicPlayer=$('musicPlayer');let musicTracks=[],musicIndex=-1,musicMode='single';
 // Mixer Web Audio: satu bus gabungan untuk mikrofon dan playlist musik.
-let mixCtx=null,mixMicSource=null,mixMusicSource=null,mixMicGain=null,mixMusicGain=null,mixBus=null,mixDestination=null,mixMonitorGain=null,mixMonitorOn=false;
+let mixCtx=null,mixMicSource=null,mixMusicSource=null,mixMicGain=null,mixMusicGain=null,mixBus=null,mixDestination=null,mixMonitorGain=null,mixMonitorOn=false,musicEnabled=true,musicVolumeLevel=.7;
 function ensureAudioMixer(){
  if(!mixCtx){
   mixCtx=new(window.AudioContext||window.webkitAudioContext)();
   mixMicGain=mixCtx.createGain();mixMusicGain=mixCtx.createGain();mixBus=mixCtx.createGain();
   mixDestination=mixCtx.createMediaStreamDestination();mixMonitorGain=mixCtx.createGain();
-  mixMicGain.gain.value=1;mixMusicGain.gain.value=.85;mixMonitorGain.gain.value=0;
+  mixMicGain.gain.value=1;mixMusicGain.gain.value=musicEnabled?musicVolumeLevel:0;mixMonitorGain.gain.value=0;
   mixMicGain.connect(mixBus);mixMusicGain.connect(mixBus);
   // Musik juga dikirim langsung ke output perangkat agar tetap terdengar.
   // Mic tidak dimonitor ke speaker untuk mencegah feedback/gema.
@@ -375,6 +375,14 @@ function attachMusicToMixer(){
  if(!mixMusicSource){mixMusicSource=mixCtx.createMediaElementSource(musicPlayer);mixMusicSource.connect(mixMusicGain)}
  musicPlayer.muted=false;musicPlayer.volume=1;
 }
+function updateMusicControls(){
+ const btn=$('musicToggle');if(btn){btn.textContent='♫ Music: '+(musicEnabled?'ON':'OFF');btn.setAttribute('aria-pressed',String(musicEnabled))}
+ const slider=$('musicVolume');if(slider)slider.value=String(Math.round(musicVolumeLevel*100));
+ if(mixMusicGain&&mixCtx)mixMusicGain.gain.setTargetAtTime(musicEnabled?musicVolumeLevel:0,mixCtx.currentTime,.025);
+}
+$('musicToggle').onclick=()=>{musicEnabled=!musicEnabled;ensureAudioMixer();updateMusicControls();musicStatus(musicEnabled?'Audio musik aktif.':'Audio musik dimatikan.')};
+$('musicVolume').oninput=e=>{musicVolumeLevel=Math.max(0,Math.min(1,Number(e.target.value)/100));ensureAudioMixer();updateMusicControls();musicStatus('Volume musik: '+Math.round(musicVolumeLevel*100)+'%')};
+updateMusicControls();
 $('liveAudioToggle').onclick=async()=>{
  try{ensureAudioMixer();mixMonitorOn=!mixMonitorOn;mixMonitorGain.gain.setTargetAtTime(mixMonitorOn?1:0,mixCtx.currentTime,.03);
   $('liveAudioToggle').textContent=mixMonitorOn?'🔇 Tunda Audio Live':'🔊 Aktifkan Audio Live';
