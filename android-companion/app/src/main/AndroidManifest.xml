@@ -4,13 +4,21 @@
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
   <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-  <application android:theme="@android:style/Theme.Material.NoActionBar" android:label="PNGTuber Streamer" android:usesCleartextTraffic="false">
-    <activity android:name=".MainActivity" android:exported="true">
+  <application
+    android:theme="@style/Theme.AppCompat.DayNight.NoActionBar"
+    android:label="PNGTuber Streamer"
+    android:usesCleartextTraffic="false">
+    <activity
+      android:name=".MainActivity"
+      android:exported="true">
       <intent-filter>
         <action android:name="android.intent.action.MAIN" />
         <category android:name="android.intent.category.LAUNCHER" />
       </intent-filter>
     </activity>
-    <service android:name=".ScreenStreamService" android:exported="false" android:foregroundServiceType="mediaProjection" />
+    <service
+      android:name=".ScreenStreamService"
+      android:exported="false"
+      android:foregroundServiceType="mediaProjection" />
   </application>
 </manifest>
