@@ -10,6 +10,8 @@ import android.media.projection.MediaProjectionManager
 import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
+import androidx.core.app.ServiceCompat
+import android.content.pm.ServiceInfo
 import com.pedro.common.ConnectChecker
 import com.pedro.encoder.input.sources.audio.MicrophoneSource
 import com.pedro.encoder.input.sources.video.NoVideoSource
@@ -40,7 +42,7 @@ class ScreenStreamService : Service(), ConnectChecker {
     if (intent?.action != ACTION_START) return START_NOT_STICKY
 
     createNotificationChannel()
-    startForeground(NOTIFICATION_ID, notification("Menyiapkan encoder…"))
+    ServiceCompat.startForeground(this, NOTIFICATION_ID, notification("Menyiapkan encoder…"), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION)
     try {
       val resultCode = intent.getIntExtra(EXTRA_RESULT_CODE, 0)
       val data = if (Build.VERSION.SDK_INT >= 33) {
